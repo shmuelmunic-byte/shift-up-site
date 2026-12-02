@@ -84,7 +84,9 @@ export async function create(canvas, opt) {
     lacquer: { color: lin(0.010, 0.008, 0.007), roughness: 0.30, clearcoat: 0.25 },
     wood: { color: lin(0.018, 0.011, 0.007), roughness: 0.32, clearcoat: 0.5 },
     gold: { color: lin(0.80, 0.58, 0.28), metalness: 1, roughness: 0.22 },
-    leather: { color: lin(0.012, 0.011, 0.010), roughness: 0.42, clearcoat: 0.15 },
+    // עור: חצי מט עם ברק רך (כמו ברפרנסים), לא לכה
+    leather: { color: lin(0.013, 0.0115, 0.010), roughness: Q.leatherR ?? 0.5, clearcoat: 0.12, clearcoatRoughness: 0.35 },
+    plastic: { color: lin(0.018, 0.017, 0.017), roughness: 0.55 },
     chrome: { color: lin(0.75, 0.74, 0.72), metalness: 1, roughness: Q.chromeR ?? 0.12 },
   };
   const cache = {}, turn = [];
@@ -95,12 +97,13 @@ export async function create(canvas, opt) {
       o.material = new MeshBasicMaterial({ map: photo, color: new Color(Q.photo ?? 0.82, Q.photo ?? 0.82, Q.photo ?? 0.82) });
       turn.push(o); return;
     }
-    if (/^pframe/.test(o.name)) { // המסגרת בלי אור אפוי, כדי שתוכל להסתובב בנייד
+    // gltfpack שם את ה-mesh בצומת-בן בלי שם, אז השם pframe נמצא אצל ההורה (בלי זה המסגרת לא הסתובבה בנייד)
+    if (/^pframe/.test(o.name) || /^pframe/.test(o.parent?.name || '')) { // המסגרת בלי אור אפוי, כדי שתוכל להסתובב בנייד
       o.material = new MeshPhysicalMaterial({ ...M.gold, aoMapIntensity: 0 }); turn.push(o); return;
     }
     if (!cache[name]) {
       const d = M[name] || M.lacquer;
-      cache[name] = new MeshPhysicalMaterial({ ...d, metalness: d.metalness || 0, clearcoatRoughness: 0.03,
+      cache[name] = new MeshPhysicalMaterial({ clearcoatRoughness: 0.03, ...d, metalness: d.metalness || 0,
         lightMap: lm, lightMapIntensity: lmI, aoMap: ao, aoMapIntensity: Q.ao ?? 0.85, envMapIntensity: 1 });
       if (name === 'chrome') { cache[name].envMap = roomRT.texture; cache[name].envMapIntensity = Q.chromeEnv ?? 0.35 }
     }
