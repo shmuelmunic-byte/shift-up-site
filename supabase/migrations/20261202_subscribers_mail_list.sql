@@ -41,3 +41,4 @@ create policy "hub admin all subscribers"
   using ((select public.is_hub_admin()))
   with check ((select public.is_hub_admin()));
 grant insert on public.subscribers to anon, authenticated;
+alter table public.subscribers add column if not exists first_name text check (first_name is null or char_length(first_name) between 1 and 60);

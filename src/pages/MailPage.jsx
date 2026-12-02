@@ -15,13 +15,14 @@ const WA = `https://wa.me/${PHONE}?text=${encodeURIComponent('היי שמואל,
 // המתנה: PDF עמוד אחד (growth-content). עד שהקובץ קיים, דף התודה לא מציג כפתור הורדה
 const GIFT_URL = '/gifts/status-top.pdf';
 
-export const CONSENT_VERSION = 'mail-2026-12-02';
+export const CONSENT_VERSION = 'mail-2026-12-02b';
 export const CONSENT_TEXT =
   'אני רוצה לקבל ממך מיילים עם תוכן שיווקי, הצעות ופרסומות, ואפשר להסיר את עצמי בכל רגע בקישור שבתחתית כל מייל';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
 
 export default function MailPage() {
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -39,8 +40,10 @@ export default function MailPage() {
       .catch(() => setGiftReady(false));
   }, [status]);
 
+  const nameValid = name.trim().length >= 2;
   const emailValid = EMAIL_RE.test(email.trim());
-  const valid = emailValid && consent;
+  const valid = nameValid && emailValid && consent;
+  const nameError = touched && !nameValid;
   const emailError = touched && !emailValid;
   const consentError = touched && !consent;
 
@@ -51,6 +54,7 @@ export default function MailPage() {
     setStatus('sending');
     try {
       const { error } = await supabase.from('subscribers').insert({
+        first_name: name.trim().slice(0, 60),
         email: email.trim().toLowerCase(),
         marketing_opt_in: true,
         consent_version: CONSENT_VERSION,
@@ -82,7 +86,7 @@ export default function MailPage() {
 
           {status === 'done' ? (
             <div className="c-mail__done" role="status">
-              <h1 className="c-ty__h1">נרשמת, תודה</h1>
+              <h1 className="c-ty__h1">{name.trim() ? `נרשמת, תודה ${name.trim().split(/\s+/)[0]}` : 'נרשמת, תודה'}</h1>
               {giftReady ? (
                 <>
                   <p className="c-ty__sub">הנה הסטטוס, תשמור אותו</p>
@@ -112,6 +116,15 @@ export default function MailPage() {
                 ) : (
                   <form onSubmit={handleSubmit} noValidate className="c-form" aria-label="הרשמה לרשימת המייל">
                     <div className="c-field">
+                      <label htmlFor="ml-name">שם פרטי *</label>
+                      <input id="ml-name" name="first_name" type="text" autoComplete="given-name"
+                        value={name} onChange={(e) => setName(e.target.value)}
+                        className={nameError ? 'is-err' : ''} placeholder="איך לפנות אליך במייל?"
+                        aria-invalid={nameError} aria-describedby={nameError ? 'ml-name-error' : undefined} />
+                      {nameError && <p id="ml-name-error" className="c-err">נא למלא שם (לפחות 2 תווים)</p>}
+                    </div>
+
+                    <div className="c-field">
                       <label htmlFor="ml-email">המייל שלך *</label>
                       <input id="ml-email" name="email" type="email" inputMode="email" autoComplete="email"
                         value={email} onChange={(e) => setEmail(e.target.value)}
@@ -136,9 +149,9 @@ export default function MailPage() {
                     </button>
 
                     <div className="c-mail__notice">
-                      <p>מסירת המייל מרצון, ובלעדיו אין לאן לשלוח</p>
-                      <p>אני שמואל מוניץ (Shift Up) ומשתמש בו רק למיילים האלה</p>
-                      <p>הוא נשמר במערכת שלי בחו"ל (Supabase) ובמערכת הדיוור Kit בארה"ב</p>
+                      <p>מסירת השם והמייל מרצון, ובלי מייל אין לאן לשלוח</p>
+                      <p>אני שמואל מוניץ (Shift Up) ומשתמש בהם רק למיילים האלה, והשם כדי לפנות אליך בשמך</p>
+                      <p>הם נשמרים במערכת שלי בחו"ל (Supabase) ובמערכת הדיוור Kit בארה"ב</p>
                       <p>לעיון, תיקון או מחיקה: <a href="/privacy" target="_blank" rel="noopener noreferrer">מדיניות הפרטיות</a> או וואטסאפ <a href={`https://wa.me/${PHONE}`} target="_blank" rel="noopener noreferrer" dir="ltr">053-467-3151</a></p>
                     </div>
                   </form>

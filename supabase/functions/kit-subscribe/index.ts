@@ -52,6 +52,7 @@ serve(async (req) => {
   try {
     const created = await kit("/subscribers", {
       email_address: email,
+      ...(rec.first_name ? { first_name: String(rec.first_name).slice(0, 60) } : {}),
       fields: { consent_at: String(rec.consent_at ?? ""), consent_version: String(rec.consent_version ?? "") },
     });
     const subId = created?.subscriber?.id;
