@@ -1028,7 +1028,7 @@ if(aboutV==='compare'){
   var asec=document.querySelector('section.about'),asec2=asec.cloneNode(true);
   var mk=function(sec,t){var d=document.createElement('div');d.className='abl wrap';var sp=document.createElement('span');sp.textContent=t;d.appendChild(sp);sec.insertBefore(d,sec.firstChild)};
   asec.classList.add('v-a');asec2.classList.add('v-b');
-  mk(asec,'אפשרות 1: עם התמונה');mk(asec2,'אפשרות 2: בלי התמונה');
+  mk(asec,'אפשרות ראשונה: עם התמונה');mk(asec2,'אפשרות שנייה: בלי התמונה');
   asec.parentNode.insertBefore(asec2,asec.nextSibling);
 }
 
