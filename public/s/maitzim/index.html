@@ -9,7 +9,8 @@
 <meta name="description" content="מכרז ממוקד ודיסקרטי מול גופי המימון, משא ומתן על התנאים וליווי עד שהמימון בחשבון">
 <link rel="icon" href="img/icon_gold.png">
 <meta name="theme-color" content="#14110E">
-<link rel="preload" as="image" href="img/r_threetowers.webp" fetchpriority="high">
+<script>if(/[?&]about=b\b/.test(location.search))document.documentElement.classList.add("nophoto")</script>
+<link rel="preload" as="image" href="img/p_jlm_towers.webp" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -244,12 +245,18 @@ section{padding:104px 0}
 
 /* פרויקטים */
 .gal-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
-.arrows{display:flex;gap:8px}
-.arrows button{width:46px;height:46px;border:1px solid var(--ink);background:transparent;cursor:pointer;font-size:20px;color:var(--ink);transition:.25s}
-.arrows button:hover{background:var(--ink);color:var(--cream)}
+.galw{position:relative}
+.sidenote{margin-top:10px;font-size:13px;letter-spacing:.03em;color:var(--mute);opacity:.85}
+.arrows .ar{position:absolute;top:calc(50% + 22px);transform:translateY(-50%);z-index:3;width:58px;height:58px;display:grid;place-items:center;border:1px solid var(--gold);background:rgba(20,17,14,.82);color:var(--gold-l);cursor:pointer;box-shadow:0 10px 30px rgba(20,17,14,.35);transition:background .25s,color .25s,transform .25s}
+.arrows .ar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
+.arrows .ar-r{right:-18px}.arrows .ar-l{left:-18px}
+.arrows .ar:hover{background:var(--gold);color:var(--night2)}
+.arrows .ar-r:hover{transform:translateY(-50%) translateX(3px)}.arrows .ar-l:hover{transform:translateY(-50%) translateX(-3px)}
+.arrows .ar:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .gal{margin-top:44px;display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:6px}
 .gal::-webkit-scrollbar{display:none}
 .gal figure{flex:0 0 calc(40% - 10px);scroll-snap-align:start}
+.gal figcaption{justify-content:flex-start}
 .gal .pi{aspect-ratio:4/5;overflow:hidden;background:#ddd;clip-path:inset(12% 0 0 0);transition:clip-path 1.2s var(--ease)}
 .gal figure.in .pi{clip-path:inset(0 0 0 0)}
 .gal img{width:100%;height:100%;object-fit:cover;transform:scale(1.15);transition:transform 1.6s var(--ease)}
@@ -302,7 +309,7 @@ section{padding:104px 0}
 
 /* צור קשר */
 .contact{background:var(--night);color:var(--onnight);position:relative;overflow:hidden}
-.contact .bg{position:absolute;inset:-10% 0;background:url(img/r_night10.webp) center/cover;opacity:.2;will-change:transform}
+.contact .bg{position:absolute;inset:-10% 0;background:url(img/p_telaviv.webp) center/cover;opacity:.2;will-change:transform}
 .contact .inner{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
 .contact .lbl{color:var(--gold)}
 .contact .h2 em{color:var(--gold)}
@@ -351,6 +358,7 @@ form .note{font-size:12px;color:var(--onnight-m);margin-top:12px;text-align:cent
 .exh .et b{display:block;font-size:23px;font-weight:500;line-height:1.25}
 .exh .et span{display:block;font-size:15px;color:var(--onnight-m);margin-top:6px;line-height:1.5}
 .exh .eb{grid-area:b;align-self:end;font-size:50px;font-weight:300;line-height:1;color:var(--gold-l);margin-top:8px;letter-spacing:-.01em}
+.exh .eb small{display:block;font-size:14px;font-weight:400;letter-spacing:.02em;line-height:1.35;margin-top:8px;color:var(--onnight-m)}
 .exh .pl{grid-area:p;width:34px;height:34px;border:1px solid rgba(198,161,91,.55);position:relative;transition:transform .45s var(--ease),background .3s}
 .exh .pl:before,.exh .pl:after{content:"";position:absolute;top:50%;left:50%;background:var(--gold-l);transform:translate(-50%,-50%)}
 .exh .pl:before{width:12px;height:1.5px}.exh .pl:after{width:1.5px;height:12px;transition:transform .45s var(--ease)}
@@ -390,6 +398,8 @@ form .note{font-size:12px;color:var(--onnight-m);margin-top:12px;text-align:cent
 .aimg.in img{transform:scale(1)}
 .aimg:before{content:"";position:absolute;top:14px;right:-14px;bottom:-14px;left:14px;border:1px solid var(--gold);opacity:.55;pointer-events:none}
 .aimg figcaption{margin-top:26px;font-size:12px;letter-spacing:.08em;color:var(--mute)}
+.aimg .ph2.pp{aspect-ratio:896/1100}.aimg .pp img{object-position:50% 15%}
+.av-bld{display:none}html.nophoto .av-photo{display:none}html.nophoto .av-bld{display:block}
 .quotes{display:grid;gap:40px;margin-top:52px}
 .quotes .quote{margin:0}
 .quote .mono{flex:none;display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border:1px solid var(--gold);color:var(--gold-d);font-size:17px;font-weight:600;letter-spacing:.04em}
@@ -482,7 +492,7 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
   .wm{opacity:.05}
   .bars{padding:24px}
   .gal-head{align-items:flex-start;flex-direction:column}
-  .arrows{display:none}
+  .arrows .ar{width:46px;height:46px}.arrows .ar-r{right:4px}.arrows .ar-l{left:4px}
   .gal figure{flex-basis:80%}
   .steps{grid-template-columns:1fr;border-top:0;border-right:1px solid var(--line);margin-right:6px}
   .steps .prog{top:0;right:-1px;width:2px!important;height:0;transition:height 2.4s var(--ease)}
@@ -541,11 +551,11 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
 
 <header class="hero" id="hero">
   <div class="par" id="par">
-    <div class="bg on" data-loc="הדמיה · ירושלים" style="background-image:url(img/r_threetowers.webp);background-position:20% 55%"></div>
-    <div class="bg" data-loc="הדמיה · מעלה אדומים" style="background-image:url(img/r_tower.webp);background-position:center 35%"></div>
-    <div class="bg" data-loc="הדמיה · עמנואל" style="background-image:url(img/r_hills.webp)"></div>
-    <div class="bg" data-loc="הדמיה · תל אביב" style="background-image:url(img/r_night10.webp)"></div>
-    <div class="bg" data-loc="הדמיה · ירושלים" style="background-image:url(img/r_stone.webp)"></div>
+    <div class="bg on" data-loc="הדמיה · ירושלים" style="background-image:url(img/p_jlm_towers.webp);background-position:center 60%"></div>
+    <div class="bg" data-loc="הדמיה · מעלה אדומים" style="background-image:url(img/p_maale.webp);background-position:center 55%"></div>
+    <div class="bg" data-loc="הדמיה · רבבה" style="background-image:url(img/p_revava.webp)"></div>
+    <div class="bg" data-loc="הדמיה · עמנואל" style="background-image:url(img/p_emanuel.webp)"></div>
+    <div class="bg" data-loc="הדמיה · תל אביב" style="background-image:url(img/p_telaviv.webp);background-position:center 40%"></div>
   </div>
   <div class="shade"></div>
   <div class="glint"></div>
@@ -557,7 +567,7 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
       <a class="navcta" href="#contact">לשיחה עם אריאל</a>
     </nav>
     <main>
-      <h1 id="h1">גופי המימון מתחרים על הפרויקט שלך, <em>ואתה בוחר</em>.</h1>
+      <h1 id="h1">גופי המימון מתחרים על הפרויקט שלך, <em>ואתה בוחר</em></h1>
       <p class="lead">אנחנו מוציאים את הפרויקט למכרז ממוקד ודיסקרטי מול גופי המימון שמתאימים לו, מנהלים את המשא ומתן על התנאים ומלווים אותך עד שהמימון נמצא בחשבון</p>
       <div class="ctas">
         <a class="btn wa" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.6 2.1 1.1 1 2.1 1.3 2.4 1.4.3.2.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg><span style="position:relative">לשיחה עם אריאל בוואטסאפ</span></a>
@@ -635,9 +645,9 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
     <div class="lbl rv">למה זה עובד</div>
     <h2 class="h2 rv">מימון שנבנה <em>בהתאמה לפרויקט שלך</em></h2>
     <div class="why">
-      <div class="rv"><div class="n">01</div><h3>הנציגים שלך מול גופי המימון</h3><p>אנחנו לא גוף מימון ולא מוכרים מוצר של גוף מסוים, אנחנו עובדים בשבילך מול כל שוק האשראי, וההמלצה נבנית לפי מה שנכון לפרויקט שלך</p></div>
-      <div class="rv d1"><div class="n">02</div><h3>הפרויקט שלך מגיע עם משקל</h3><p>אנחנו מגיעים לגופי המימון עם כמה עסקאות בכל שבוע, ולכן הפרויקט שלך נכנס לשיחה עם המשקל של כל הפעילות שלנו מולם, וזה מה שמאפשר לבקש עבורך תנאים טובים יותר</p></div>
-      <div class="rv d2"><div class="n">03</div><h3>חשיבה יצירתית</h3><p>כל חברה בשלב אחר של צמיחה, ועם היכרות עמוקה עם שוק המימון אפשר למצוא פתרון כמעט לכל צורך פיננסי</p></div>
+      <div class="rv"><div class="n">01</div><h3>הצד שלך בשולחן המשא ומתן הפיננסי</h3><p>מתוך עצמאות מלאה וללא תלות בגוף מימון מסוים, אנחנו פועלים אך ורק לטובת הפרויקט שלך</p><p>הראייה הרחבה שלנו על כלל שוק האשראי מאפשרת לנו לנתח את האפשרויות בצורה אובייקטיבית, ולהמליץ על מתווה המימון האופטימלי והמדויק ביותר עבורך</p></div>
+      <div class="rv d1"><div class="n">02</div><h3>היתרון שבגודל ובפעילות מתמשכת</h3><p>העבודה הרציפה שלנו מול המערכת הפיננסית והיקף הגיוסים השבועי שלנו מעניקים לכל פרויקט שאנחנו מלווים משקל סגולי גבוה</p><p>כשאנחנו מציגים את הפרויקט שלך לגופי המימון, הוא נהנה מהאמון, מהניסיון ומהנפח העסקי שצברנו מולם לאורך זמן, יתרון שמתורגם ישירות ליכולת להשיג עבורך תנאי מימון טובים ומדויקים יותר</p></div>
+      <div class="rv d2"><div class="n">03</div><h3>ראייה רחבה וגמישות פיננסית בשירות הצמיחה שלך</h3><p>אנו מבינים שאין פתרון אחד שמתאים לכולם, ושכל שלב בחיי החברה דורש אסטרטגיית מימון שונה</p><p>השילוב בין הניסיון המצטבר שלנו, ההבנה העמוקה של כלי האשראי בשוק והקשרים הענפים מול הגופים המממנים, מאפשר לנו לייצר פתרונות יצירתיים ומדויקים גם עבור האתגרים הפיננסיים המורכבים ביותר</p></div>
     </div>
   </div>
 </section>
@@ -659,19 +669,6 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
   </div>
 </section>
 
-<section class="fit" id="fit">
-  <div class="wm lg" style="right:-60px;top:40px;height:320px"><img src="img/icon_ink.png" alt=""></div>
-  <div class="wrap" style="position:relative">
-    <div class="lbl rv">למי זה מתאים</div>
-    <h2 class="h2 rv">פרויקטים של <span class="num">10</span> מיליון ₪ ומעלה, <em>לפני שהמימון נסגר</em></h2>
-    <div class="crit">
-      <div class="cr rv"><div class="k">גודל</div><div class="v">תקציב של <span class="num">10</span> מיליון ₪ ומעלה,</div><div class="d">ועדיפות לפרויקטים של <span class="num">50</span> מיליון ₪ ומעלה</div></div>
-      <div class="cr rv d1"><div class="k">שלב</div><div class="v">לפני שסוגרים את המימון:</div><div class="d"><span class="ln">ברכישת קרקע, לפני הרכישה</span><span class="ln">בהתחדשות עירונית, אחרי התכנון וקבלת היתר הבנייה</span><span class="ln">בכניסת משקיע, בכל שלב שבו אתה שוקל אותה</span></div></div>
-      <div class="cr rv d2"><div class="k">סוג</div><div class="v">מגורים, מסחר ותעסוקה</div><div class="d less">בוחנים גם מלונאות וקרקע לא מופשרת, אבל שם גיוס המימון והמשקיעים מורכב יותר</div></div>
-    </div>
-  </div>
-</section>
-
 <section class="model">
   <div class="wm lg" style="right:-70px;top:8%;height:60%"><img src="img/icon_gold.png" alt=""></div>
   <div class="wrap" style="position:relative">
@@ -680,14 +677,14 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
         <div class="lbl rv">מימונים שבנינו</div>
         <h2 class="h2 rv">כל פרויקט מקבל מבנה משלו, <em>הנה שלוש דוגמאות</em></h2>
       </div>
-      <p class="mnote rv d1">אלה לא מוצרים למכירה, כל פרויקט נבחן לגופו, והדוגמאות כאן נועדו להראות איך אנחנו חושבים</p>
+      <p class="mnote rv d1">אין כאן פתרונות מדף, כל עסקה נבחנת לגופה, והדוגמאות שלפניך מציגות חלופות יצירתיות לפתרונות מימון שבנינו</p>
     </div>
     <div class="exs" id="bars">
       <article class="ex">
         <button type="button" class="exh rv" id="exh1" aria-expanded="false" aria-controls="exb1">
           <span class="en num">01</span>
           <span class="et"><b>שותף הוני</b><span>לשמור על השליטה עם פחות הון עצמי</span></span>
-          <span class="eb num">80%</span>
+          <span class="eb"><span class="num">80%</span><small>מההון העצמי</small></span>
           <span class="pl" aria-hidden="true"></span>
         </button>
         <div class="exb" id="exb1" role="region" aria-labelledby="exh1"><div class="exc"><div class="exi">
@@ -707,7 +704,7 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
         <button type="button" class="exh rv d1" id="exh2" aria-expanded="false" aria-controls="exb2">
           <span class="en num">02</span>
           <span class="et"><b>מימון עודפים</b><span>נזילות כבר בשלב מוקדם</span></span>
-          <span class="eb num">עד 80%</span>
+          <span class="eb"><span class="num">עד 80%</span><small>מהון עצמי מושקע פלוס רווחים צפויים</small></span>
           <span class="pl" aria-hidden="true"></span>
         </button>
         <div class="exb" id="exb2" role="region" aria-labelledby="exh2"><div class="exc"><div class="exi">
@@ -727,18 +724,19 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
         <button type="button" class="exh rv d2" id="exh3" aria-expanded="false" aria-controls="exb3">
           <span class="en num">03</span>
           <span class="et"><b>משקיעים פרטיים</b><span>יציאה לדרך בלי הון עצמי מהבית</span></span>
-          <span class="eb num">עד 100%</span>
+          <span class="eb"><span class="num">עד 100%</span><small>מההון העצמי</small></span>
           <span class="pl" aria-hidden="true"></span>
         </button>
         <div class="exb" id="exb3" role="region" aria-labelledby="exh3"><div class="exc"><div class="exi">
         <div class="txt">
           <h3>משקיע פרטי מעמיד <em>עד 100% מההון העצמי</em>, ואתה מוציא את העסקה לפועל</h3>
-          <p>למשקיעים פרטיים אין ועדות חיתום ואין מדיניות מוסדית נוקשה, ואנחנו מחברים אותך למשקיע שמאמין בך ובפרויקט, הוא מעמיד עד 100% מההון העצמי הנדרש בתמורה ל-50% מרווחי הפרויקט, ואתה יוצא לדרך בלי להביא כסף מהבית</p>
-          <p class="proof">ליווינו לקוחות שהשלימו כך סדרה של פרויקטים, במודל שותפות פשוט ורווחי</p>
+          <p>למשקיעים פרטיים אין ועדות חיתום ואין מדיניות מוסדית נוקשה, ואנחנו מחברים אותך למשקיע שמאמין בך ובפרויקט: המשקיע יעמיד עד 100% מההון העצמי בתמורה לשותפות מהותית ברווחי העסקה, ואתה מתקדם לביצוע בלי להביא הון מהבית</p>
+          <p>למתווה ההשקעה הזה יהיה אומנם מחיר שותפות משמעותי, אבל בעסקאות הנכונות הוא עשוי לתמוך במטרות האסטרטגיות של החברה היזמית</p>
+          <p class="proof">ליווינו לקוחות שהרימו כך סדרה של פרויקטים, במודל שותפות ברור ורווחי</p>
         </div>
         <div class="cmp">
           <div class="bx you"><span>הון עצמי מהבית</span><b class="num">עד 0%</b></div>
-          <div class="bx"><span>חלק המשקיע ברווחים</span><b class="num">50%</b></div>
+          <div class="bx"><span>חלק המשקיע ברווחים</span><b>שותפות מהותית</b></div>
           <small>דוגמה מתוך פרויקטים שליווינו, כל פרויקט נבחן לגופו</small>
         </div>
         </div></div></div>
@@ -754,15 +752,19 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
         <div class="lbl rv">פרויקטים</div>
         <h2 class="h2 rv">מהפרויקטים <em>שעבדנו עליהם</em></h2>
         <p class="intro rv d1">הדמיות, בלי שמות היזמים, כי דיסקרטיות היא חלק מהעבודה שלנו</p>
+        <p class="sidenote rv d2">הפרויקטים אמיתיים, ההדמיות להמחשה</p>
       </div>
-      <div class="arrows"><button aria-label="הקודם" data-d="1">→</button><button aria-label="הבא" data-d="-1">←</button></div>
-    </div>
+          </div>
+    <div class="galw">
     <div class="gal" id="gal">
-      <figure><div class="pi"><img src="img/r_tower.webp" alt="הדמיה, מעלה אדומים" loading="lazy"></div><figcaption><b>מעלה אדומים</b><span>שכונת מגורים</span></figcaption></figure>
-      <figure><div class="pi"><img src="img/r_hills.webp" alt="הדמיה, עמנואל" loading="lazy"></div><figcaption><b>עמנואל</b><span>מגורים</span></figcaption></figure>
-      <figure><div class="pi"><img src="img/r_night10.webp" alt="הדמיה, תל אביב" loading="lazy"></div><figcaption><b>תל אביב</b><span>מגורים</span></figcaption></figure>
-      <figure><div class="pi"><img src="img/r_stone.webp" alt="הדמיה, ירושלים" loading="lazy"></div><figcaption><b>ירושלים</b><span>מגורים</span></figcaption></figure>
-      <figure><div class="pi"><img src="img/r_threetowers.webp" alt="הדמיה, ירושלים" loading="lazy" style="object-position:76% 50%"></div><figcaption><b>ירושלים</b><span>ארמון הנציב</span></figcaption></figure>
+      <figure><div class="pi"><img src="img/p_jlm_towers.webp" alt="הדמיה, ירושלים" loading="lazy"></div><figcaption><b>ירושלים</b></figcaption></figure>
+      <figure><div class="pi"><img src="img/p_maale.webp" alt="הדמיה, מעלה אדומים" loading="lazy"></div><figcaption><b>מעלה אדומים</b></figcaption></figure>
+      <figure><div class="pi"><img src="img/p_revava.webp" alt="הדמיה, רבבה" loading="lazy"></div><figcaption><b>רבבה</b></figcaption></figure>
+      <figure><div class="pi"><img src="img/p_emanuel.webp" alt="הדמיה, עמנואל" loading="lazy"></div><figcaption><b>עמנואל</b></figcaption></figure>
+      <figure><div class="pi"><img src="img/p_telaviv.webp" alt="הדמיה, תל אביב" loading="lazy"></div><figcaption><b>תל אביב</b></figcaption></figure>
+      <figure><div class="pi"><img src="img/p_jlm_stone.webp" alt="הדמיה, ירושלים" loading="lazy"></div><figcaption><b>ירושלים</b></figcaption></figure>
+    </div>
+    <div class="arrows"><button class="ar ar-r" aria-label="הקודם" data-d="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="ar ar-l" aria-label="הבא" data-d="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
     </div>
   </div>
 </section>
@@ -790,7 +792,8 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
       <span class="lg" style="height:110px;margin-bottom:18px"><img src="img/icon_goldd.png" alt=""></span>
       <div class="big num">120+</div>
       <div class="cap">גופי מימון בהיכרות אישית</div>
-      <figure class="aimg"><div class="ph2"><img src="img/r_threetowers.webp" alt="הדמיה, ארמון הנציב, ירושלים" loading="lazy"></div><figcaption>ארמון הנציב, ירושלים</figcaption></figure>
+      <figure class="aimg av-photo"><div class="ph2 pp"><img src="img/ariel.webp" alt="אריאל דמתי, מייסד מאיצים" loading="lazy"></div></figure>
+      <figure class="aimg av-bld"><div class="ph2"><img src="img/p_jlm_towers.webp" alt="הדמיה, ירושלים" loading="lazy"></div><figcaption>הדמיה · ירושלים</figcaption></figure>
     </div>
     <div>
       <div class="lbl rv">מי אנחנו</div>
@@ -828,14 +831,16 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
       <h2 class="h2 rv">מה יזמים שואלים אותנו <em>בפגישה הראשונה</em></h2>
     </div>
     <div class="fl rv d1">
-      <details open><summary><span class="i">01</span><h3>אתם גוף מימון?</h3><span class="pl"></span></summary>
-        <div class="body"><p>ממש לא, אנחנו הנציגים שלך מול כל שוק האשראי, הבנקאי, המוסדי והחוץ-בנקאי, וההיכרות העמוקה שלנו איתו מאפשרת לתפור לפרויקט שלך פתרונות מימון יצירתיים, שלא מגיעים אליהם בפנייה רגילה</p></div></details>
+      <details open><summary><span class="i">01</span><h3>האם אתם גוף מימון?</h3><span class="pl"></span></summary>
+        <div class="body"><p>בהחלט לא, אנחנו הצד שלך בשולחן המשא ומתן</p><p>אנו פועלים כנציגים האובייקטיביים שלך מול כלל שוק האשראי: הבנקאי, המוסדי והחוץ-בנקאי</p><p>העצמאות המלאה שלנו, יחד עם ההיכרות המעמיקה והקשרים הענפים שצברנו מול הגופים המממנים, מאפשרים לנו לבנות ולתפור עבור הפרויקט שלך פתרונות מימון יצירתיים ומדויקים, כאלה שלרוב אינם נגישים בפנייה ישירה ורגילה</p></div></details>
       <details><summary><span class="i">02</span><h3>למה לא לפנות לגופי המימון בעצמי?</h3><span class="pl"></span></summary>
-        <div class="body"><p>אפשר, כמו שאפשר לנהל לבד גם את התכנון ואת הפן המשפטי, ויזמים מנוסים בכל זאת בוחרים להיעזר במי שמתמחה בכל תחום</p><p>שוק המימון משתנה בתדירות גבוהה ונולדים בו מוצרים חדשים, והקשרים שלנו והיכולת לדבר בשפה של ועדות האשראי חוסכים לך זמן ומביאים לשולחן פתרונות שמשפרים את כדאיות העסקה</p></div></details>
-      <details><summary><span class="i">03</span><h3>כמה זה עולה?</h3><span class="pl"></span></summary>
-        <div class="body"><p>אנחנו עובדים בעמלת הצלחה, לא נהנית לא שילמת, והעמלה היא שיעור מסך התקציב שגייסנו לפרויקט</p><p>אנחנו לא זולים, והתנאי שלנו הוא שתרגיש שהערך שקיבלת, בתנאים ובשקט, גדול בהרבה מהתשלום</p></div></details>
-      <details><summary><span class="i">04</span><h3>איזו ריבית תשיגו לי?</h3><span class="pl"></span></summary>
-        <div class="body"><p>כל פרויקט וכל חברה הם עולם בפני עצמו, אבל ככלל אצבע: בהלוואות בנקאיות היעד שלנו הוא פריים פלוס עם קידומת אפס, ובמימון חוץ-בנקאי אנחנו מכוונים לריבית חד-ספרתית ומנהלים משא ומתן קשוח כדי להוריד אותה ככל האפשר</p></div></details>
+        <div class="body"><p>העבודה איתנו מתרגמת את הפרויקט שלך לתנאי מימון טובים יותר, בזמן קצר יותר</p><p>שוק האשראי משתנה בתדירות גבוהה ומתחדש כל העת במוצרי מימון מתקדמים שלא תמיד חשופים לפנייה רגילה</p><p>ההיכרות המעמיקה שלנו עם כלל המערכת הפיננסית, הגישה הישירה למקבלי ההחלטות והיכולת שלנו לבנות ולתמחר את העסקה בשפה המדויקת של ועדות האשראי, מאפשרות לנו להביא לשולחן פתרונות יצירתיים, למקסם את תנאי המימון ולשפר בפועל את הרווחיות של הפרויקט שלך</p></div></details>
+      <details><summary><span class="i">03</span><h3>איזו ריבית תשיגו לי?</h3><span class="pl"></span></summary>
+        <div class="body"><p>תנאי הריבית משתנים בהתאם לאופי הפרויקט, הביטחונות וסוג המימון הנדרש, ולכן אנו נמנעים מהבטחות גנריות מראש</p><p>עם זאת, המטרה שלנו חד-משמעית: להביא לך את התנאים הטובים ביותר שנצליח להשיג לעסקה שלך</p><p>אנו בונים את התיק בשפה של ועדות האשראי כדי לשפר את דירוג העסקה, ומנהלים מכרז ומשא ומתן קשוח מול מספר גופים במקביל, כדי להוריד את עלויות המימון לרמה המינימלית</p></div></details>
+      <details><summary><span class="i">04</span><h3>עם כמה הון עצמי לקוחות שלכם נכנסים לפרויקט?</h3><span class="pl"></span></summary>
+        <div class="body"><p>מבנה ההון העצמי הוא מרכיב גמיש שניתן להתאים ליכולות ולצרכים של כל פרויקט</p><p>ככלל אצבע, המערכת הבנקאית דורשת לרוב מינימום של כ-10% הון עצמי, כאשר חלק משמעותי ממנו חייב להגיע ממקורות עצמיים</p><p>עם זאת, באמצעות שילוב חכם של פתרונות אשראי והשלמות הון, אנו יודעים להפחית משמעותית את הרף הזה: לקוחות שלנו יצאו לדרך גם עם 2% עד 3% הון עצמי, ובפרויקטים בעלי רווחיות חזקה במיוחד בדו"ח האפס אף גיבשנו חלופות המאפשרות כניסה ללא הון עצמי מהבית</p><p>כגוף שמלווה יזמים מתוך ראייה אסטרטגית, איננו ממליצים אוטומטית על המינוף המקסימלי, אלא מציגים בפניך את כל התרחישים, מנתחים את עלות ההון מול התשואה הצפויה, ומלווים אותך בבחירת המתווה המאוזן והנכון ביותר עבורך</p></div></details>
+      <details><summary><span class="i">05</span><h3>האם אתם נותנים שירותים נוספים מלבד הנושא הפיננסי?</h3><span class="pl"></span></summary>
+        <div class="body"><p>ליבת הפעילות שלנו היא ייעוץ וגיוס מימון לפרויקטים, אך היתרון שלנו טמון גם בראייה המערכתית וברשת הקשרים שצברנו בשטח</p><p>העבודה הצמודה שלנו מול חברות יזמיות רבות מפגישה אותנו עם הצרכים המגוונים של הענף מעבר להיבט הפיננסי, מאיתור קבלני ביצוע, שמאים ומשרדי שיווק, ועד ליצירת חיבורים דיסקרטיים בעסקאות של מכירת פרויקטים</p><p>כחלק מהליווי האישי, אנו שמחים לפתוח בפני לקוחותינו את רשת הקשרים שלנו ולשדך להם אנשי מקצוע והזדמנויות מהשורה הראשונה, שנבדקו על ידינו בקפידה</p></div></details>
     </div>
   </div>
 </section>
@@ -846,8 +851,8 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
   <div class="wrap inner">
     <div>
       <div class="lbl rv">לשיחה</div>
-      <h2 class="h2 rv">הפרויקט הבא שלך <em>כבר על השולחן?</em></h2>
-      <p class="t rv d1">ספר לנו עליו, ואנחנו נחזור אליך</p>
+      <h2 class="h2 rv">יש לך אתגר חדש <em>על השולחן?</em></h2>
+      <p class="t rv d1">אנחנו כאן כדי לעזור, השאר פרטים ונחזור אליך</p>
       <a class="btn wa rv d2" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.6 2.1 1.1 1 2.1 1.3 2.4 1.4.3.2.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg><span style="position:relative">לשיחה עם אריאל בוואטסאפ</span></a>
     </div>
     <form id="form" class="rv d1" onsubmit="return sent(event)">
@@ -869,7 +874,7 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
       <div class="brand"><span class="lg go"><img src="img/icon_gold.png" alt="" style="clip-path:none;transform:none"></span><span>מאיצים</span></div>
       <div>מנועי צמיחה פיננסיים יצירתיים לחברות ומיזמי נדל"ן</div>
     </div>
-    <p class="disc">ההדמיות להמחשה בלבד, כל פרויקט נבחן לגופו</p>
+    <p class="disc">הפרויקטים אמיתיים, ההדמיות להמחשה בלבד</p>
     <div class="credit">נבנה על ידי <a href="https://www.shiftup.marketing/" target="_blank" rel="noopener">Shift Up שיווק דיגיטלי</a></div>
   </div>
 </footer>
