@@ -27,6 +27,7 @@ const ROUTES = {
   '/login':       { noindex: true },
   '/admin':       { noindex: true },
   '/thank-you':   { noindex: true, title: 'קיבלתי! | Shift Up' },
+  '/mail':        { canonical: '/mail', title: 'רשימת המייל של Shift Up', description: 'הסטטוס נעלם אחרי 24 שעות, במייל הוא נשאר אצלך. מתנה בהרשמה: הסטטוס שהביא הכי הרבה פניות, בעמוד אחד.' },
 };
 
 function upsert(selector, make, attr, value) {

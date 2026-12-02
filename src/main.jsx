@@ -23,6 +23,7 @@ const TestimonialsPage  = lazy(() => import('./pages/TestimonialsPage.jsx'))
 const ThankYouPage      = lazy(() => import('./pages/ThankYouPage.jsx'))
 const AccessibilityPage = lazy(() => import('./pages/AccessibilityPage.jsx'))
 const PrivacyPage       = lazy(() => import('./pages/PrivacyPage.jsx'))
+const MailPage          = lazy(() => import('./pages/MailPage.jsx'))
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -43,6 +44,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <Route path="/thank-you"    element={<ThankYouPage />} />
           <Route path="/accessibility" element={<AccessibilityPage />} />
           <Route path="/privacy"       element={<PrivacyPage />} />
+          <Route path="/mail"          element={<MailPage />} />
         </Routes>
       </Suspense>
       <CookieBanner />

@@ -600,3 +600,18 @@ body:has(.cookie-banner) .a11y-trigger { bottom: calc(var(--cookie-h, 64px) + 12
   .c-plan__toc { margin-top: 14px; }
   .c-plan__toc li { font-size: 12.5px; padding: 3px 0; }
 }
+
+/* ── /mail · רשימת המייל (S-271127-07, 2.12.2026) ── */
+.c-mail .c-ty__top { min-height: 100vh; }
+.c-mail .c-tag { margin-top: 28px; display: inline-block; }
+.c-mail__h1 { font-size: clamp(38px, 5.4vw, 64px); margin-top: 14px; }
+.c-mail__gift-line { margin-top: 18px; font-size: 18px; line-height: 1.6; color: var(--c-white); border-inline-start: 4px solid var(--c-green); padding-inline-start: 14px; max-width: 600px; }
+.c-mail__panel { margin-top: 32px; }
+.c-mail__notice { margin-top: 18px; font-size: 13.5px; line-height: 1.6; color: #5F6873; }
+.c-mail__notice p { margin: 0; }
+.c-mail__notice a { color: var(--c-glight); font-weight: 700; }
+.c-mail__done { margin-top: 40px; }
+.c-mail__gift { display: inline-block; margin-top: 20px; }
+@media (max-width: 640px) {
+  .c-mail__gift-line { font-size: 16px; }
+}
