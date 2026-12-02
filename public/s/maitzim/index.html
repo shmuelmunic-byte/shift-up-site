@@ -427,6 +427,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,t
 .fl .body p+p{margin-top:10px}
 
 /* תודה בטופס */
+.ferr{margin-top:12px;color:#F2B8A0;font-size:16px;line-height:1.5}.ferr a{color:var(--gold-l);text-decoration:underline}
 .thanks{display:none;text-align:center;padding:24px 0 6px}
 .thanks .lg{height:64px;margin-bottom:22px}
 .thanks h3{font-size:26px;font-weight:400;margin-bottom:8px}
@@ -876,6 +877,7 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
       <label for="d">בקצרה על הפרויקט <small>(לא חובה)</small></label><textarea id="d" name="project" rows="3" placeholder="סוג הפרויקט, מיקום, ואיזה מימון חסר לך…"></textarea>
       <button class="btn" type="submit">שליחה</button>
       <div class="note">הפרטים נשארים אצלנו בלבד</div>
+      <p class="ferr" id="ferr" role="alert" hidden>הפרטים לא נשלחו. אפשר לכתוב לאריאל ישר <a class="wa" href="https://wa.me/972586631267">בוואטסאפ</a></p>
       <div class="thanks" id="thanks" role="status" aria-live="polite"><span class="lg"><img src="img/icon_gold.png" alt=""></span><h3>תודה, הפרטים אצלנו</h3><p>נחזור אליך תוך <span class="num">24</span> שעות בימי עבודה לתיאום פגישת היכרות</p><div class="tw">רוצה לקצר את הדרך? אפשר לכתוב לאריאל ישירות</div><a class="btn wa" href="https://wa.me/972586631267?text=%D7%94%D7%99%D7%99%20%D7%90%D7%A8%D7%99%D7%90%D7%9C%2C%20%D7%94%D7%92%D7%A2%D7%AA%D7%99%20%D7%9E%D7%94%D7%93%D7%A3%20%D7%A9%D7%9C%20%D7%9E%D7%90%D7%99%D7%A6%D7%99%D7%9D%20%D7%95%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%93%D7%91%D7%A8%20%D7%A2%D7%9C%20%D7%9E%D7%99%D7%9E%D7%95%D7%9F%20%D7%9C%D7%A4%D7%A8%D7%95%D7%99%D7%A7%D7%98" target="_blank" rel="noopener"><span style="position:relative">לשיחה עם אריאל בוואטסאפ</span></a></div>
     </form>
   </div>
@@ -1133,7 +1135,21 @@ var tsc=document.getElementById('tscroll');
 function chk(){var y=scrollY,h=hero.offsetHeight,c=ct.offsetTop-innerHeight*.6,tr=tsc.getBoundingClientRect(),inT=tr.top<innerHeight*.5&&tr.bottom>innerHeight*.5;m.classList.toggle('show',y>h*.8&&y<c&&!inT)}
 addEventListener('scroll',chk,{passive:true});
 
-window.sent=function(e){e.preventDefault();var f=document.getElementById('form');f.classList.add('done');var l=f.querySelector('.thanks .lg');setTimeout(function(){l.classList.add('go')},60);return false};
+// הטופס: הפנייה יוצאת ברגע הלחיצה ישר למייל של אריאל (FormSubmit), ו"תודה" מוצג רק אחרי אישור שהיא התקבלה. נכשל = הודעה עם וואטסאפ
+var LEAD_URL='https://formsubmit.co/ajax/ariel55663@gmail.com';
+window.sent=function(e){e.preventDefault();var f=document.getElementById('form'),b=f.querySelector('button[type=submit]'),er=document.getElementById('ferr');
+  if(f.dataset.busy) return false; er.hidden=true;
+  f.dataset.busy=1;b.disabled=true;b.textContent='שולח…';
+  var q=new URLSearchParams(location.search),nm=f.name.value.trim(),em=f.email.value.trim();
+  var d={'שם':nm,'מייל':em,'על הפרויקט':f.project.value.trim()||'לא נכתב',
+    'הגיע מ':['utm_source','utm_medium','utm_campaign','utm_content'].map(function(k){return q.get(k)}).filter(Boolean).join(' / ')||document.referrer||'כניסה ישירה',
+    _subject:'פנייה חדשה מהדף של מאיצים: '+nm,_replyto:em,_template:'table',_captcha:'false'};
+  var done=false,ok=function(){if(done) return;done=true;f.classList.add('done');var l=f.querySelector('.thanks .lg');setTimeout(function(){l.classList.add('go')},60)},
+    fail=function(){if(done) return;done=true;delete f.dataset.busy;b.disabled=false;b.textContent='שליחה';er.hidden=false};
+  fetch(LEAD_URL,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(d)})
+    .then(function(r){return r.json()}).then(function(j){(j&&(j.success===true||j.success==='true'))?ok():fail()},fail);
+  setTimeout(fail,15000);
+  return false};
 })();
 </script>
 </body>
