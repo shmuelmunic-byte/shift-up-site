@@ -19,22 +19,34 @@ const LIGHTS = [
   { p: [3.6, 3.2, 4.2], r: [-35, 38, 0], s: [5, 5], w: 120, c: [1, 0.94, 0.86] },
 ];
 
-function envScene(gain, floor) {
+function envScene(gain, floor, strips, ceil = 0) {
   const s = new Scene();
   s.background = lin(0.02 * 0.15, 0.018 * 0.15, 0.015 * 0.15);
   const g = new Group(); g.rotation.x = -Math.PI / 2; s.add(g); // Blender Z למעלה -> three Y למעלה
   const D = Math.PI / 180;
   for (const L of LIGHTS) {
     const rad = L.w / (Math.PI * L.s[0] * L.s[1]) * gain;
-    const m = new Mesh(new PlaneGeometry(L.s[0], L.s[1]),
-      new MeshBasicMaterial({ color: lin(L.c[0] * rad, L.c[1] * rad, L.c[2] * rad), side: DoubleSide, toneMapped: false }));
-    m.position.set(...L.p);
-    m.rotation.set(L.r[0] * D, L.r[1] * D, L.r[2] * D, 'ZYX'); // XYZ של Blender = ZYX של three
-    g.add(m);
+    // strips: ללכה, כל אור הופך לפסים צרים, כך שהמשטח השחור מראה השתקפויות חדות ולא סדין אפור אחיד
+    const parts = strips ? [-0.3, 0, 0.3].map(o => [L.s[1] * strips, o * L.s[1]]) : [[L.s[1], 0]];
+    for (const [h, off] of parts) {
+      const m = new Mesh(new PlaneGeometry(L.s[0], h),
+        new MeshBasicMaterial({ color: lin(L.c[0] * rad, L.c[1] * rad, L.c[2] * rad), side: DoubleSide, toneMapped: false }));
+      m.geometry.translate(0, off, 0);
+      m.position.set(...L.p);
+      m.rotation.set(L.r[0] * D, L.r[1] * D, L.r[2] * D, 'ZYX'); // XYZ של Blender = ZYX של three
+      g.add(m);
+    }
   }
   // הרצפה המוארת: ב-Cycles הכרום והלכה משקפים אותה, בלעדיה הרגליים נראות שחורות עם פס דק
-  const f = new Mesh(new PlaneGeometry(14, 14), new MeshBasicMaterial({ color: lin(floor, floor * 0.95, floor * 0.88), side: DoubleSide, toneMapped: false }));
-  g.add(f);
+  // ללכה: תקרה עמומה עם שוליים כהים, כדי שגם במבט מלמעלה יהיה ברק רך ולא שחור מת
+  if (strips && ceil > 0) {
+    const cm = new Mesh(new PlaneGeometry(5, 2.2), new MeshBasicMaterial({ color: lin(ceil, ceil * 0.96, ceil * 0.9), side: DoubleSide, toneMapped: false }));
+    cm.position.set(0.6, 0.4, 3.4); g.add(cm);
+  }
+  if (floor > 0) {
+    const f = new Mesh(new PlaneGeometry(14, 14), new MeshBasicMaterial({ color: lin(floor, floor * 0.95, floor * 0.88), side: DoubleSide, toneMapped: false }));
+    g.add(f);
+  }
   return s;
 }
 
@@ -67,7 +79,8 @@ export async function create(canvas, opt) {
   const envRT = pm.fromScene(envScene(Q.env ?? 2.5, Q.floor ?? 0.06), 0, 0.1, 100, { position: new Vector3(0, 0.6, 0) });
   scene.environment = envRT.texture;
   // לכרום: סביבת סטודיו עם ניגודיות (אזורים בהירים וכהים), כמו שכרום נראה באמת
-  const roomRT = pm.fromScene(new RoomEnvironment(), 0.02); pm.dispose();
+  const roomRT = pm.fromScene(new RoomEnvironment(), 0.02);
+  const lacRT = pm.fromScene(envScene(Q.lacGain ?? 4, Q.lacFloor ?? 0.01, Q.lacW ?? 0.12, Q.lacCeil ?? 0.08), 0, 0.1, 100, { position: new Vector3(0, 0.9, 0) }); pm.dispose();
 
   const tl = new TextureLoader();
   const tex = (f, cs, flip) => new Promise((ok, no) => tl.load(base + f, t => { t.colorSpace = cs; t.flipY = flip; t.anisotropy = 4; t.minFilter = LinearMipmapLinearFilter; t.needsUpdate = true; ok(t) }, undefined, no));
@@ -81,9 +94,10 @@ export async function create(canvas, opt) {
 
   const lmI = meta.scale * Math.PI * (Q.lm ?? 1);
   const M = {
-    lacquer: { color: lin(0.010, 0.008, 0.007), roughness: 0.30, clearcoat: 0.25 },
-    wood: { color: lin(0.018, 0.011, 0.007), roughness: 0.32, clearcoat: 0.5 },
-    gold: { color: lin(0.80, 0.58, 0.28), metalness: 1, roughness: 0.22 },
+    // לכה שחורה מבריקה (פסנתר): השתקפויות חדות של האורות על המשטח והרגליים
+    lacquer: { color: lin(0.006, 0.005, 0.005), roughness: Q.lacR ?? 0.06, clearcoat: 1, clearcoatRoughness: 0.02 },
+    wood: { color: lin(0.012, 0.008, 0.006), roughness: 0.10, clearcoat: 1, clearcoatRoughness: 0.03 },
+    gold: { color: lin(0.80, 0.58, 0.28), metalness: 1, roughness: 0.20 },
     // עור: חצי מט עם ברק רך (כמו ברפרנסים), לא לכה
     leather: { color: lin(0.013, 0.0115, 0.010), roughness: Q.leatherR ?? 0.5, clearcoat: 0.12, clearcoatRoughness: 0.35 },
     plastic: { color: lin(0.018, 0.017, 0.017), roughness: 0.55 },
@@ -106,6 +120,7 @@ export async function create(canvas, opt) {
       cache[name] = new MeshPhysicalMaterial({ clearcoatRoughness: 0.03, ...d, metalness: d.metalness || 0,
         lightMap: lm, lightMapIntensity: lmI, aoMap: ao, aoMapIntensity: Q.ao ?? 0.85, envMapIntensity: 1 });
       if (name === 'chrome') { cache[name].envMap = roomRT.texture; cache[name].envMapIntensity = Q.chromeEnv ?? 0.35 }
+      if (name === 'lacquer' || name === 'wood') { cache[name].envMap = lacRT.texture; cache[name].envMapIntensity = Q.lacEnv ?? 1 }
     }
     if (name === 'chrome' && Q.smooth === 1) smoothByPosition(o.geometry);
     o.material = cache[name];
