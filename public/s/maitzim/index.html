@@ -580,7 +580,7 @@ form label small{font-size:inherit;color:var(--onnight-m)}
 footer .flinks{display:flex;flex-wrap:wrap;gap:0 26px;margin-top:10px}
 footer .flinks a,footer .credit a{display:inline-flex;align-items:center;min-height:44px;color:var(--onnight);text-decoration:underline;text-underline-offset:3px;border-bottom:0}
 footer .credit{margin-top:14px;padding-top:6px}
-footer .credit a{gap:8px}footer .credit .su-logo{height:30px;width:auto;display:inline-block;vertical-align:middle;opacity:.95}
+footer .credit{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}footer .credit a{gap:8px;line-height:1}footer .credit .su-logo{height:30px;width:auto;display:inline-block;vertical-align:middle;opacity:.95}
 
 /* ===== תפריט נגישות צף ===== */
 .a11y-fab{position:fixed;z-index:60;left:12px;bottom:calc(16px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;border:2px solid var(--gold);background:var(--night);color:var(--gold-l);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.4);font-family:inherit}
@@ -694,6 +694,7 @@ html.a11y-stop .hero .bg.on{transform:none}
       </div>
       <div class="facts">
         <span><b class="num">120+</b> גופי מימון בהיכרות אישית</span>
+        <span><b class="num">35 מיליון ₪</b> מימון תאגידי שגייסנו לחברה יזמית ירושלמית</span>
         <span>ליווי בנייה · הון עצמי · מזנין · משקיעים</span>
       </div>
     </main>
@@ -742,7 +743,7 @@ html.a11y-stop .hero .bg.on{transform:none}
       <div class="it"><img src="img/logo_avivurban.png" class="tall" alt="AVIV URBAN"></div>
       <div class="it"><img src="img/logo_barzani.png" alt="ברזאני"></div>
       <div class="it"><img src="img/logo_abeizen.png" class="tall" alt="א.ב אייזן יזמות ובנייה"></div>
-      <div class="it"><img src="img/logo_purple.png" class="wide" alt=""></div>
+      <div class="it"><img src="img/logo_purple.png" class="wide" alt="יש עד יזמות ונדל״ן"></div>
     </div>
     <div class="set" aria-hidden="true">
       <div class="it"><img src="img/logo_bendavid.png" class="tall" alt=""></div>
@@ -758,7 +759,7 @@ html.a11y-stop .hero .bg.on{transform:none}
       <div class="it"><img src="img/logo_avivurban.png" class="tall" alt=""></div>
       <div class="it"><img src="img/logo_barzani.png" alt=""></div>
       <div class="it"><img src="img/logo_abeizen.png" class="tall" alt=""></div>
-      <div class="it"><img src="img/logo_purple.png" class="wide" alt=""></div>
+      <div class="it"><img src="img/logo_purple.png" class="wide" alt="יש עד יזמות ונדל״ן"></div>
     </div>
   </div></div>
 </div>
@@ -859,7 +860,7 @@ html.a11y-stop .hero .bg.on{transform:none}
           <p class="proof">ליווינו לקוחות שהרימו כך סדרה של פרויקטים, במודל שותפות ברור ורווחי</p>
         </div>
         <div class="cmp">
-          <div class="bx you"><span>הון עצמי מהבית</span><b class="num">עד 0%</b></div>
+          <div class="bx you"><span>החלק שלך</span><b>בלי הון עצמי מהבית</b></div>
           <div class="bx"><span>חלק המשקיע ברווחים</span><b>שותפות מהותית</b></div>
           <small>דוגמה מתוך פרויקטים שליווינו, כל פרויקט נבחן לגופו</small>
         </div>
@@ -985,7 +986,7 @@ html.a11y-stop .hero .bg.on{transform:none}
       <label for="e">מייל</label><input id="e" name="email" type="email" autocomplete="email" spellcheck="false" dir="ltr" required>
       <label for="d">בקצרה על הפרויקט <small>(לא חובה)</small></label><textarea id="d" name="project" rows="3" placeholder="סוג הפרויקט, מיקום, ואיזה מימון חסר לך…"></textarea>
       <button class="btn" type="submit">שליחה</button>
-      <div class="note">הפרטים נשלחים לאריאל בלבד, לפי <a href="privacy.html" target="_blank" rel="noopener">מדיניות הפרטיות</a></div>
+      <div class="note">הפרטים נשלחים לאריאל בלבד, <span style="white-space:nowrap">לפי <a href="privacy.html" target="_blank" rel="noopener">מדיניות הפרטיות</a></span></div>
       <p class="ferr" id="ferr" role="alert" hidden>הפרטים לא נשלחו. אפשר לכתוב לאריאל ישר <a class="wa" href="https://wa.me/972586631267">בוואטסאפ</a></p>
       <div class="thanks" id="thanks" role="status" aria-live="polite"><span class="lg"><img src="img/icon_gold.png" alt=""></span><h3>תודה, הפרטים אצלנו</h3><p>נחזור אליך תוך <span class="num">24</span> שעות בימי עבודה לתיאום פגישת היכרות</p><div class="tw">רוצה לקצר את הדרך? אפשר לכתוב לאריאל ישירות</div><a class="btn wa" href="https://wa.me/972586631267?text=%D7%94%D7%99%D7%99%20%D7%90%D7%A8%D7%99%D7%90%D7%9C%2C%20%D7%94%D7%92%D7%A2%D7%AA%D7%99%20%D7%9E%D7%94%D7%93%D7%A3%20%D7%A9%D7%9C%20%D7%9E%D7%90%D7%99%D7%A6%D7%99%D7%9D%20%D7%95%D7%90%D7%A9%D7%9E%D7%97%20%D7%9C%D7%93%D7%91%D7%A8%20%D7%A2%D7%9C%20%D7%9E%D7%99%D7%9E%D7%95%D7%9F%20%D7%9C%D7%A4%D7%A8%D7%95%D7%99%D7%A7%D7%98" target="_blank" rel="noopener"><span style="position:relative">לשיחה עם אריאל בוואטסאפ</span></a></div>
     </form>
