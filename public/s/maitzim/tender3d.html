@@ -544,6 +544,13 @@ footer .credit a{color:var(--onnight);border-bottom:1px solid rgba(255,255,255,.
   .gal figcaption{opacity:1!important;transform:none!important}
   .aimg .ph2{clip-path:none!important}
 }
+/* המכרז בתלת-ממד חי (Three.js), תמונה קבועה למכשיר חלש */
+.tframe canvas{opacity:0;transition:opacity .6s}
+.tframe.ready canvas{opacity:1}
+.tframe .t3still{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:none}
+.tframe.static .t3still{display:block}
+.tframe.static canvas{display:none}
+.mkt i{left:0;top:0}
 </style>
 <style>
 /* תוספות של אב-הטיפוס בלבד */

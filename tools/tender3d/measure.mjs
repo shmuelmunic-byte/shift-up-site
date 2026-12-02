@@ -1,11 +1,12 @@
 // מדידה והשוואה: הדף החי (רצף פריימים) מול אב-הטיפוס בתלת-ממד
+// live = הדף החי לפני המעבר (רצף פריימים, קנבס דו-ממדי) · page = הדף החי אחרי המעבר לתלת-ממד · 3d = אב-הטיפוס
 // node measure.mjs <live|3d> <desktop|mobile> <outdir> [extra query]
 import puppeteer from 'puppeteer-core';
 import fs from 'fs';
 const [which, dev, out, extra = ''] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
 const MOB = dev === 'mobile';
-const url = 'http://localhost:5173/s/maitzim/' + (which === 'live' ? 'index.html' : 'tender3d.html') + (extra ? '?' + extra : '');
+const url = 'http://localhost:5173/s/maitzim/' + (which === '3d' ? 'tender3d.html' : 'index.html') + (extra ? '?' + extra : '');
 const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new',
   args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--enable-unsafe-swiftshader=false', '--disable-frame-rate-limit=false'] });
 const pg = await b.newPage();
