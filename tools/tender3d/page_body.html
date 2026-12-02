@@ -1,0 +1,233 @@
+<style>
+/* תוספות של אב-הטיפוס בלבד */
+.t3pad{background:var(--night2);color:var(--onnight-m);min-height:70vh;display:flex;align-items:center}
+.t3pad .lbl{color:var(--gold)}
+.t3pad p{max-width:640px;font-size:16px;line-height:1.7}
+.t3pad a{color:var(--gold-l)}
+.tframe canvas{opacity:0;transition:opacity .6s}
+.tframe.ready canvas{opacity:1}
+.tframe .t3still{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:none}
+.tframe.static .t3still{display:block}
+.tframe.static canvas{display:none}
+.mkt i{left:0;top:0}
+#t3hud{position:fixed;left:10px;bottom:10px;z-index:99;font:12px/1.5 monospace;background:rgba(0,0,0,.75);color:#9f9;padding:6px 9px;white-space:pre;pointer-events:none;direction:ltr}
+</style>
+</head>
+<body>
+<div class="t3pad"><div class="wrap">
+  <div class="lbl">אב-טיפוס, לא בדף החי</div>
+  <h2 class="h2">המכרז, בתלת-ממד חי</h2>
+  <p>אותו שולחן ואותו מסלול מצלמה כמו ברינדור, רק שהסצנה מצוירת בזמן אמת: התמונה החדשה על השולחן, והזזת העכבר מטה את הסצנה בכמה מעלות. גללו למטה</p>
+</div></div>
+
+<section class="tender" id="tender">
+  <div class="tscroll" id="tscroll">
+    <div class="tsticky">
+      <div class="wrap head">
+        <div class="rv">
+          <div class="lbl">ככה זה עובד אצלנו</div>
+          <h2 class="h2">מכרז אחד, <em>וכל גופי המימון שמתאימים לפרויקט</em></h2>
+        </div>
+        <p class="side rv d1">אנחנו פונים בצורה דיסקרטית וממוקדת לגופים שמתאימים לפרויקט, אוספים הצעות ומנהלים את המשא ומתן, <b>ואתה בוחר את הטובה ביותר</b></p>
+      </div>
+      <div class="wrap stage" id="stage">
+        <div class="tframe" id="tframe" role="img" aria-label="המחשה: שולחן ישיבות, הפרויקט שלך במרכז וגופי המימון סביבו">
+          <canvas id="tcv"></canvas>
+          <img class="t3still" id="t3still" alt="" decoding="async">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" id="lines"></svg>
+        </div>
+        <div class="note">המחשה</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="t3pad"><div class="wrap"><p>סוף אב-הטיפוס. להשוואה: <a href="./#tender">הדף החי עם הרינדור</a> · <a href="?mode=static">גרסת התמונה הקבועה</a> · <a href="?hud=1">מד ביצועים</a></p></div></div>
+
+<script>
+(function(){
+var RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var mob=function(){return innerWidth<=900};
+var QS=new URLSearchParams(location.search), FORCE=QS.get('mode'), HUD=QS.has('hud');
+var T0=performance.now();
+var TUNE={};['env','exposure','lm','ao','photo','shadow','floor','chromeR','chromeEnv','smooth'].forEach(function(k){if(QS.has(k)) TUNE[k]=+QS.get(k)});
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.18,rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.rv').forEach(function(el){io.observe(el)});
+
+var tf=document.getElementById('tframe'), cv=document.getElementById('tcv'), still=document.getElementById('t3still'), svg=document.getElementById('lines'), ts=document.getElementById('tscroll'), stage=document.getElementById('stage');
+var NAMES=["בנק א'","קרן השקעות","בנק ב'","חברת ביטוח","בית השקעות","גוף חוץ-בנקאי"], PICK=3, MKT='<b class="num">120+</b> גופי מימון בהיכרות אישית';
+var ns='http://www.w3.org/2000/svg', cards=[], lns=[], key='', mkEl=[], mkW=[];
+var stat=document.createElement('div');stat.className='tstat';stat.innerHTML='<span class="pd"></span><span id="stt">'+MKT+'</span>';tf.appendChild(stat);
+/*MK*/
+var mkt=document.createElement('div');mkt.className='mkt';mkt.setAttribute('aria-hidden','true');tf.insertBefore(mkt,svg.nextSibling);
+var stt=stat.querySelector('#stt');
+NAMES.forEach(function(n){
+  var l=document.createElementNS(ns,'line');svg.appendChild(l);lns.push(l);
+  var d=document.createElement('div');d.className='nc';d.innerHTML='<span class="k">גוף מימון</span><b>'+n+'</b><span class="st"></span>';tf.appendChild(d);cards.push(d);
+});
+
+// ===== המצלמה: מסלול הגלילה המדויק מ-Blender (110 מצבים, אינטרפולציה רציפה ביניהם) + הטיית עכבר סביב מרכז השולחן
+var CAM=null, R3=null, mode='wait', dirty=true;
+function camAt(p){
+  var F=CAM[key].frames, f=Math.min(1,Math.max(0,p))*(F.length-1), i=Math.min(F.length-2,Math.floor(f)), t=f-i, A=F[i], B=F[i+1], m=new Array(16);
+  for(var k=0;k<16;k++) m[k]=A.m[k]+(B.m[k]-A.m[k])*t;
+  // אורתונורמליזציה של הצירים אחרי האינטרפולציה
+  var x=[m[0],m[1],m[2]], y=[m[4],m[5],m[6]], z;
+  nrm(x); var d=dot(x,y); y=[y[0]-x[0]*d,y[1]-x[1]*d,y[2]-x[2]*d]; nrm(y); z=crs(x,y);
+  m[0]=x[0];m[1]=x[1];m[2]=x[2];m[4]=y[0];m[5]=y[1];m[6]=y[2];m[8]=z[0];m[9]=z[1];m[10]=z[2];
+  return {m:m, lens:A.lens+(B.lens-A.lens)*t, sx:A.sx+(B.sx-A.sx)*t, sy:A.sy+(B.sy-A.sy)*t};
+}
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+function crs(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+function nrm(a){var l=Math.sqrt(dot(a,a));a[0]/=l;a[1]/=l;a[2]/=l}
+function rotv(v,ax,an){var c=Math.cos(an),s=Math.sin(an),k=crs(ax,v),d=dot(ax,v)*(1-c);return [v[0]*c+k[0]*s+ax[0]*d,v[1]*c+k[1]*s+ax[1]*d,v[2]*c+k[2]*s+ax[2]*d]}
+// הטיה: סיבוב קטן סביב הציר האנכי ומעלה/מטה סביב הציר האופקי של המצלמה, דרך מרכז השולחן
+function tilt(c,yaw,pitch){
+  if(Math.abs(yaw)<1e-5&&Math.abs(pitch)<1e-5) return c;
+  var m=c.m.slice(), P=[0,0,CAM[key].TOP-.05], Z=[0,0,1], rx=[m[0],m[1],m[2]];
+  function ap(v){return rotv(rotv(v,rx,pitch),Z,yaw)}
+  var cols=[[m[0],m[1],m[2]],[m[4],m[5],m[6]],[m[8],m[9],m[10]]].map(ap);
+  var pos=ap([m[12]-P[0],m[13]-P[1],m[14]-P[2]]);
+  m[0]=cols[0][0];m[1]=cols[0][1];m[2]=cols[0][2];m[4]=cols[1][0];m[5]=cols[1][1];m[6]=cols[1][2];m[8]=cols[2][0];m[9]=cols[2][1];m[10]=cols[2][2];
+  m[12]=pos[0]+P[0];m[13]=pos[1]+P[1];m[14]=pos[2]+P[2];
+  return {m:m,lens:c.lens,sx:c.sx,sy:c.sy};
+}
+// הקרנה בדיוק כמו Blender: חיישן 36 מ"מ על הצלע הארוכה, הזזת עדשה ביחידות של הצלע הארוכה
+function frus(c){var C=CAM[key],half=C.sensor/2/c.lens,hw,hh;if(C.W>=C.H){hw=half;hh=half*C.H/C.W}else{hh=half;hw=half*C.W/C.H}return {hw:hw,hh:hh,ox:c.sx*2*half,oy:c.sy*2*half}}
+function uv(c,P,x,y,z){var m=c.m,d=[x-m[12],y-m[13],z-m[14]],cx=d[0]*m[0]+d[1]*m[1]+d[2]*m[2],cy=d[0]*m[4]+d[1]*m[5]+d[2]*m[6],cz=d[0]*m[8]+d[1]*m[9]+d[2]*m[10];
+  var X=-cx/cz,Y=-cy/cz;return [(X-P.ox+P.hw)/(2*P.hw),1-(Y-P.oy+P.hh)/(2*P.hh)]}
+function toThree(m){var o=new Array(16);for(var j=0;j<4;j++){o[j*4]=m[j*4];o[j*4+1]=m[j*4+2];o[j*4+2]=-m[j*4+1];o[j*4+3]=m[j*4+3]}return o}
+function projM(P){var n=.05,f=100,l=n*(-P.hw+P.ox),r=n*(P.hw+P.ox),b=n*(-P.hh+P.oy),t=n*(P.hh+P.oy);
+  return [2*n/(r-l),0,0,0, 0,2*n/(t-b),0,0, (r+l)/(r-l),(t+b)/(t-b),-(f+n)/(f-n),-1, 0,0,-2*f*n/(f-n),0]}
+
+// השוק סביב השולחן: הנקודות הדו-ממדיות של הרינדור מוטלות על הרצפה, כדי שיזוזו יחד עם הסצנה
+function placeMkt(){
+  mkt.innerHTML='';mkEl=[];mkW=[];
+  var c=camAt(1),P=frus(c),m=c.m;
+  MK[key].forEach(function(q){if(q[0]<.09&&q[1]>.88) return;
+    var X=q[0]*2*P.hw-P.hw+P.ox, Y=(1-q[1])*2*P.hh-P.hh+P.oy, dir=[m[0]*X+m[4]*Y-m[8],m[1]*X+m[5]*Y-m[9],m[2]*X+m[6]*Y-m[10]], t=-m[14]/dir[2];
+    mkW.push([m[12]+dir[0]*t,m[13]+dir[1]*t,0]);
+    var e=document.createElement('i'),dx=(q[0]-.5)*2,dy=(q[1]-.5)*2,d=Math.min(1,Math.sqrt(dx*dx+dy*dy)/1.3);
+    e.style.setProperty('--o',(.95-d*.6).toFixed(2));mkt.appendChild(e);mkEl.push(e)});
+}
+
+var TW=0,TH=0,DPR=Math.min(window.devicePixelRatio||1,1.75);
+function fit(){if(!CAM) return;var C=CAM[key],ar=C.W/C.H,W=stage.clientWidth,H=stage.clientHeight,w=Math.min(W,H*ar),h=w/ar;if(w===TW&&h===TH) return;TW=w;TH=h;tf.style.width=w+'px';tf.style.height=h+'px';if(R3) R3.size(Math.round(w),Math.round(h),DPR);dirty=true}
+function setKey(){var k=mob()?'m':'d';if(k===key) return false;key=k;placeMkt();TW=0;fit();still.src='t3d/still_'+k+'.webp';return true}
+
+// ===== מתי תמונה קבועה במקום תלת-ממד
+function wantStatic(){
+  if(FORCE==='static') return 'forced';
+  if(FORCE==='3d') return '';
+  if(RM) return 'reduced-motion';
+  if(navigator.deviceMemory&&navigator.deviceMemory<=2) return 'deviceMemory '+navigator.deviceMemory;
+  try{var t=document.createElement('canvas');if(!(t.getContext('webgl2')||t.getContext('webgl'))) return 'no webgl'}catch(e){return 'no webgl'}
+  return '';
+}
+function goStatic(why){mode='static';tf.classList.add('static');tf.classList.remove('ready');log.reason=why;dirty=true}
+var log={reason:'',ttfi:0,fps:0,loadMs:0};
+
+fetch('t3d/cam.json').then(function(r){return r.json()}).then(function(j){
+  CAM=j;setKey();fit();
+  var why=wantStatic();if(why){goStatic(why);return}
+  mode='load';
+  var start=function(){
+    if(mode!=='load') return;
+    import('./t3d/tender3d.js').then(function(M){
+      return M.create(cv,{mode:key,base:'t3d/',photo:'../img/p_jlm_towers.webp',q:TUNE});
+    }).then(function(r){
+      if(mode!=='load') return;
+      R3=r;TW=0;fit();mode='3d';dirty=true;probe.t=0;
+      log.loadMs=Math.round(performance.now()-T0);
+    }).catch(function(e){console.warn(e);goStatic('error: '+e.message)});
+  };
+  if(document.readyState==='complete') setTimeout(start,100); else addEventListener('load',function(){setTimeout(start,100)});
+});
+addEventListener('resize',function(){if(!CAM) return;if(setKey()&&mode==='3d'){/* מעבר בין טלפון למחשב: מצב התמונה בנייד שונה */location.reload();return}fit()});
+if('ResizeObserver' in window) new ResizeObserver(fit).observe(stage);
+
+// ===== עכבר: רק במחשב עם עכבר אמיתי
+var FINE=window.matchMedia('(pointer:fine)').matches, ty=0,tp=0, cy=0,cp=0, MAXY=3*Math.PI/180, MAXP=1.6*Math.PI/180;
+if(FINE){
+  addEventListener('pointermove',function(e){if(mode!=='3d'||key!=='d') return;ty=-(e.clientX/innerWidth-.5)*2*MAXY;tp=(e.clientY/innerHeight-.5)*2*MAXP},{passive:true});
+  document.addEventListener('pointerleave',function(){ty=0;tp=0});
+  addEventListener('blur',function(){ty=0;tp=0});
+}
+
+// ===== בדיקת ביצועים: 1.5 שניות ראשונות של ציור בפועל, חציון זמן פריים. איטי -> תמונה קבועה
+var probe={t:0,d:[]};
+function probeFrame(dt){
+  if(probe.done||mode!=='3d') return;
+  probe.d.push(dt);
+  if(probe.d.length>=60){probe.done=true;var s=probe.d.slice().sort(function(a,b){return a-b}),med=s[s.length>>1];log.fps=Math.round(1000/med);
+    if(med>38&&FORCE!=='3d'){if(DPR>1&&!probe.retried){probe.retried=true;DPR=1;R3.size(Math.round(TW),Math.round(TH),1);probe.done=false;probe.d=[]}else goStatic('slow '+log.fps+'fps')}}
+}
+
+function setSt(d,t){d.querySelector('.st').innerHTML=t}
+function lp(a,b,t){return a+(b-a)*t}
+var started=false,T=[],lastMa=null;
+function draw(p){
+  if(!CAM) return;
+  var c=mode==='static'?camAt(1):tilt(camAt(p),cy,cp), P=frus(c), C=CAM[key];
+  if(mode==='3d'){R3.render(toThree(c.m),projM(P));if(!log.ttfi){log.ttfi=Math.round(performance.now()-T0);tf.classList.add('ready')}}
+  var cc=uv(c,P,0,0,C.TOP+.01), c0=cc[0], c1=cc[1];
+  cards.forEach(function(d,j){
+    var q0=uv(c,P,C.lab[j][0],C.lab[j][1],C.TOP+.01), fx=key==='m'?1.0:.12, fy=key==='m'?.1:.42, q=[q0[0]+(q0[0]-c0)*fx, q0[1]+(q0[1]-c1)*fy], a2=Math.min(1,Math.max(0,(p-.62-j*.035)/.16));
+    d.style.setProperty('--x',(q[0]*TW).toFixed(1)+'px');d.style.setProperty('--y',(q[1]*TH).toFixed(1)+'px');d.style.setProperty('--in',(1-a2).toFixed(3));
+    lns[j].style.opacity=a2<.98?0:1;
+    lns[j].setAttribute('x1',q[0]*100);lns[j].setAttribute('y1',q[1]*100);lns[j].setAttribute('x2',c0*100);lns[j].setAttribute('y2',c1*100);
+  });
+  stat.classList.toggle('on',p>.7);
+  var ma=Math.min(1,Math.max(0,(p-.86)/.13));
+  if(ma.toFixed(3)!==lastMa){mkt.style.setProperty('--a',ma.toFixed(3));lastMa=ma.toFixed(3)}
+  if(ma>0) mkW.forEach(function(w,k){var q=uv(c,P,w[0],w[1],w[2]);mkEl[k].style.transform='translate3d('+(q[0]*TW).toFixed(1)+'px,'+(q[1]*TH).toFixed(1)+'px,0) translate(-50%,-50%)'});
+  if(p>.9&&!started){started=true;run()}
+  if(p<.6&&started){started=false;T.forEach(clearTimeout);T=[];reset()}
+}
+var DOTS=' <i></i><i></i><i></i>', lastSet='';
+function reset(){cards.forEach(function(d){d.className='nc';setSt(d,'')});lns.forEach(function(l){l.setAttribute('class','')});tf.classList.remove('sel');stat.classList.remove('done');stt.innerHTML=MKT}
+function pick(){var ids,k;do{ids=cards.map(function(_,i){return i}).sort(function(){return Math.random()-.5}).slice(0,PICK).sort();k=ids.join()}while(k===lastSet);lastSet=k;return ids}
+function choose(ids){
+  tf.classList.add('sel');stt.textContent='המכרז נפתח';
+  cards.forEach(function(d,j){if(ids.indexOf(j)<0){d.classList.add('out')}else{d.classList.add('pick');setSt(d,'בודק את התיק'+DOTS);lns[j].setAttribute('class','pick')}});
+}
+function run(){
+  T.forEach(clearTimeout);T=[];reset();
+  var ids=pick(), w=ids[Math.floor(Math.random()*ids.length)];
+  if(RM){choose(ids);finish(ids,w);return}
+  T.push(setTimeout(function(){choose(ids)},1400));
+  var order=ids.slice().sort(function(){return Math.random()-.5}), t0=1400+1500;
+  T.push(setTimeout(function(){stt.textContent='מתקבלות הצעות'},t0));
+  order.forEach(function(j,n){T.push(setTimeout(function(){cards[j].classList.add('sub');setSt(cards[j],'הגיש הצעה');lns[j].setAttribute('class','sub')},t0+400+n*700))});
+  var tf2=t0+400+order.length*700+900;
+  T.push(setTimeout(function(){finish(ids,w)},tf2));
+  T.push(setTimeout(run,tf2+5200));
+}
+function finish(ids,w){
+  ids.forEach(function(j){if(j!==w){cards[j].classList.remove('sub');cards[j].classList.add('lose');lns[j].setAttribute('class','')}});
+  cards[w].classList.remove('sub');cards[w].classList.add('win');setSt(cards[w],'ההצעה הנבחרת');lns[w].setAttribute('class','win');
+  stat.classList.add('done');stt.textContent='נבחרה ההצעה הטובה ביותר';
+}
+
+// ===== לולאה: גלילה מוחלקת כמו בדף החי, ציור רק כשמשהו זז ורק כשהסקשן על המסך
+var sp=-1,lastDrawn=-2,lt=0,hud=null,fpsN=0,fpsT=0,fpsV=0,jank=0,frames=0;
+if(HUD){hud=document.createElement('div');hud.id='t3hud';document.body.appendChild(hud)}
+window.__t3=log;
+function frame(now){
+  var vh=innerHeight, r=ts.getBoundingClientRect(), vis=r.bottom>0&&r.top<vh;
+  var tpg=Math.min(1,Math.max(0,-r.top/(r.height-vh))), dt=lt?Math.min(250,now-lt):16.7; lt=now;
+  if(RM) sp=1; else if(sp<0||!vis) sp=tpg; else {sp+=(tpg-sp)*(1-Math.pow(.78,Math.min(64,dt)/16.7)); if(Math.abs(tpg-sp)<.0004) sp=tpg}
+  var k=1-Math.pow(.9,Math.min(64,dt)/16.7), ny=cy+(ty-cy)*k, np=cp+(tp-cp)*k; if(Math.abs(ty-ny)<1e-5) ny=ty; if(Math.abs(tp-np)<1e-5) np=tp;
+  var moved=ny!==cy||np!==cp; cy=ny;cp=np;
+  var probing=mode==='3d'&&vis&&!probe.done;
+  if(vis&&(dirty||moved||probing||Math.abs(sp-lastDrawn)>.0002)){draw(sp);lastDrawn=sp;dirty=false;
+    if(mode==='3d'){frames++;if(dt>34) jank++;probeFrame(dt)}}
+  if(hud){fpsN++;if(now-fpsT>500){fpsV=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now;
+    hud.textContent='mode '+mode+(log.reason?' ('+log.reason+')':'')+'\nraf fps '+fpsV+'  probe fps '+(log.fps||'-')+'\nframes drawn '+frames+'  >34ms '+jank+'\n3d ready '+log.loadMs+'ms  first 3d frame '+log.ttfi+'ms\ndpr '+DPR+'  canvas '+cv.width+'x'+cv.height}}
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
