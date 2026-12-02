@@ -574,6 +574,20 @@ function WaButton({ phone, label = 'וואטסאפ' }) {
   return <a className="hub-act" href={href} target="_blank" rel="noopener noreferrer">{label}</a>;
 }
 
+/* 2.12 (Shmuel): "עניתי" / "לא רלוונטי" on a "לענות" row. The sync keeps it hidden until that number writes again
+   ("לא רלוונטי" on a number with no client folder, like a bot, stays hidden for good) */
+function ReplyActions({ r, c }) {
+  const hub = useHub();
+  const name = c.clientName(r.client_id) || fmtPhone(r.contact_name);
+  const payload = { client_id: r.client_id || null, label: name, since: r.last_message_at };
+  return (
+    <>
+      <button type="button" className="hub-act" onClick={() => hub.act('inbox_replied', r.id, payload, 'סומן שעניתי')}>עניתי</button>
+      <button type="button" className="hub-act hub-act-quiet" onClick={() => hub.act('inbox_irrelevant', r.id, payload, 'סומן לא רלוונטי')}>לא רלוונטי</button>
+    </>
+  );
+}
+
 /* ─── computations ─── */
 function useComputed() {
   const hub = useHub();
@@ -605,7 +619,11 @@ function useComputed() {
 
     const calls = d.hub_events.filter((e) => e.starts_at && isoDay(new Date(e.starts_at)) === today).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
     const timed = calls.filter(hasTime); // "about to start" only for an item with a real hour, not the 09:00 placeholder
-    const replies = d.hub_inbox.filter((x) => x.kind === 'reply').sort((a, b) => rank(a.client_id) - rank(b.client_id) || b.priority - a.priority || String(a.last_message_at).localeCompare(String(b.last_message_at)));
+    /* 2.12: a row marked "עניתי" / "לא רלוונטי" leaves at once, unless a newer message came after the click */
+    const inboxMarks = new Map((d.hub_actions || []).filter((a) => (a.kind === 'inbox_replied' || a.kind === 'inbox_irrelevant') && a.status !== 'cancelled' && a.status !== 'failed')
+      .map((a) => [a.target_id, a.payload?.since || '']));
+    const marked = (x) => inboxMarks.has(x.id) && String(x.last_message_at || '') <= String(inboxMarks.get(x.id) || '');
+    const replies = d.hub_inbox.filter((x) => x.kind === 'reply' && !marked(x)).sort((a, b) => rank(a.client_id) - rank(b.client_id) || b.priority - a.priority || String(a.last_message_at).localeCompare(String(b.last_message_at)));
     const reach = d.hub_inbox.filter((x) => x.kind === 'reach_out').sort((a, b) => b.priority - a.priority).slice(0, 5);
     const dueAll = mine.filter((t) => t.due && goalOf(t) <= today).sort(byRank((t) => t.due)); // clients first, then by deadline
     /* a task due today for a client who is on today's calendar belongs to that calendar row,
@@ -931,7 +949,7 @@ export function TodayView({ newLeads = 0, onGo }) {
                   return (
                     <Row key={k} cat={r.client_id ? c.catFor(r.client_id) : 'lead'} main={<><span className="hub-verb">לענות</span><b>{c.clientName(r.client_id) || fmtPhone(r.contact_name)}</b></>} sub={cut(clean(preview), 60)}
                       meta={ago(r.last_message_at, c.now)} metaTone={(c.now - new Date(r.last_message_at).getTime()) > 86400000 ? 'late' : undefined}
-                      action={<WaButton phone={r.phone} label="לענות" />}
+                      action={<><WaButton phone={r.phone} label="לענות" /><ReplyActions r={r} c={c} /></>}
                       details={[['הודעה אחרונה', preview]]} />
                   );
                 }
@@ -1041,6 +1059,7 @@ function OneThing({ c, onCard }) {
               ? <Clock />
               : <button type="button" className="hub-act hub-act-main" onClick={() => hub.act('task_done', one.task.id, { client_id: one.task.client_id, label: cut(clean(one.task.title)), title: cut(clean(one.task.title), 300) }, 'סומן בוצע')}>בוצע</button>)}
             <WaButton phone={one.phone} label="פתח בוואטסאפ" />
+            {one.replyId && c.replies.find((r) => r.id === one.replyId) && <ReplyActions r={c.replies.find((r) => r.id === one.replyId)} c={c} />}
             {hasCard && <button type="button" className="hub-act" aria-haspopup="dialog" onClick={() => onCard?.(one.clientId)}>פתח כרטיס</button>}
             {one.prep && <PrepButton path={one.prep} />}
           </div>
@@ -1224,7 +1243,7 @@ function Queue({ q, c }) {
           return (
             <Row key={r.id} main={<b>{c.clientName(r.client_id) || fmtPhone(r.contact_name)}</b>} sub={cut(clean(preview), 70)}
               meta={ago(r.last_message_at, c.now)} metaTone={old ? 'late' : undefined}
-              action={<WaButton phone={r.phone} label="לענות" />}
+              action={<><WaButton phone={r.phone} label="לענות" /><ReplyActions r={r} c={c} /></>}
               details={[['הודעה אחרונה', preview], ['טלפון', fmtPhone(r.phone || r.contact_name)]]} />
           );
         })}
@@ -1351,7 +1370,7 @@ function FailedNotice({ failed }) {
     setGone(next);
     try { localStorage.setItem(DISMISSED_KEY, JSON.stringify([...next].slice(-50))); } catch { /* private mode */ }
   };
-  const what = { task_done: 'בוצע', task_postpone: 'דחייה', task_add: 'משימה חדשה', task_irrelevant: 'לא רלוונטי', payment_received: 'תשלום שנכנס', stage_set: 'שינוי שלב' };
+  const what = { task_done: 'בוצע', task_postpone: 'דחייה', task_add: 'משימה חדשה', task_irrelevant: 'לא רלוונטי', payment_received: 'תשלום שנכנס', stage_set: 'שינוי שלב', inbox_replied: 'עניתי', inbox_irrelevant: 'לא רלוונטי (לענות)' };
   return (
     <div className="hub-failed" role="status">
       <details>
