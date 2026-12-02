@@ -80,7 +80,7 @@ export async function create(canvas, opt) {
   scene.environment = envRT.texture;
   // לכרום: סביבת סטודיו עם ניגודיות (אזורים בהירים וכהים), כמו שכרום נראה באמת
   const roomRT = pm.fromScene(new RoomEnvironment(), 0.02);
-  const lacRT = pm.fromScene(envScene(Q.lacGain ?? 4, Q.lacFloor ?? 0.01, Q.lacW ?? 0.12, Q.lacCeil ?? 0.08), 0, 0.1, 100, { position: new Vector3(0, 0.9, 0) }); pm.dispose();
+  const lacRT = pm.fromScene(envScene(Q.lacGain ?? 0.7, Q.lacFloor ?? 0.01, Q.lacW ?? 0.12, Q.lacCeil ?? 0.08), 0, 0.1, 100, { position: new Vector3(0, 0.9, 0) }); pm.dispose();
 
   const tl = new TextureLoader();
   const tex = (f, cs, flip) => new Promise((ok, no) => tl.load(base + f, t => { t.colorSpace = cs; t.flipY = flip; t.anisotropy = 4; t.minFilter = LinearMipmapLinearFilter; t.needsUpdate = true; ok(t) }, undefined, no));
