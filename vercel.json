@@ -89,6 +89,16 @@
   ],
   "redirects": [
     {
+      "source": "/s/dd",
+      "destination": "https://dd-landing-omega.vercel.app/",
+      "permanent": false
+    },
+    {
+      "source": "/s/dd/:path*",
+      "destination": "https://dd-landing-omega.vercel.app/:path*",
+      "permanent": false
+    },
+    {
       "source": "/s/davar/a",
       "destination": "/s/davar/a2/",
       "permanent": true
