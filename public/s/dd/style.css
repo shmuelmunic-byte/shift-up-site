@@ -188,9 +188,8 @@ figcaption{font-size:.9375rem;line-height:1.4;padding-block-start:10px}
 .pj .more{margin-block-start:28px}
 .pj .more .gal{padding-block:6px 24px}
 .pj .ph-h .fix{margin-block-start:10px;max-width:36ch;font-size:1rem}
-.gal.two{grid-template-columns:1fr}
-.gal.two .a{grid-column:auto}
-.gal.two img{aspect-ratio:3/2}
+.gal.tall{margin-block-start:10px}
+.gal.tall img{aspect-ratio:3/4}
 .works .cta{margin-block-start:64px}
 .works .cta .btn{width:100%}
 
@@ -221,10 +220,6 @@ figcaption{font-size:.9375rem;line-height:1.4;padding-block-start:10px}
   .gal.steps img{aspect-ratio:4/3}
   .gal.g3{grid-template-columns:repeat(3,1fr)}
   .gal.g2{grid-template-columns:1fr 1fr}
-  .gal.two{grid-template-columns:1fr 1fr;grid-template-rows:auto}
-  .gal.two .a{grid-row:auto}
-  .gal.two .a img{aspect-ratio:3/2;height:auto;min-height:0}
-  .gal.two .a a{height:auto}
 }
 @media (min-width:1000px){
   .works{padding-block:128px}
