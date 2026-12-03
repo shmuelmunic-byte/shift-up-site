@@ -41,6 +41,10 @@
       "destination": "/s/davar/c2/index.html"
     },
     {
+      "source": "/s/dd",
+      "destination": "/s/dd/index.html"
+    },
+    {
       "source": "/((?!assets|.*\\..*).*)",
       "destination": "/index.html"
     }
@@ -57,6 +61,24 @@
     },
     {
       "source": "/s/davar",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/s/dd/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/s/dd",
       "headers": [
         {
           "key": "X-Robots-Tag",
