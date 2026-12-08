@@ -17,6 +17,10 @@
       "destination": "/s/coach/index.html"
     },
     {
+      "source": "/s/sevivon",
+      "destination": "/s/sevivon/index.html"
+    },
+    {
       "source": "/s/coach/en",
       "destination": "/s/coach/en/index.html"
     },
