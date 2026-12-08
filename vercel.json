@@ -21,6 +21,10 @@
       "destination": "/s/sevivon/index.html"
     },
     {
+      "source": "/s/sevivon-hagoral",
+      "destination": "/s/sevivon-hagoral/index.html"
+    },
+    {
       "source": "/s/coach/en",
       "destination": "/s/coach/en/index.html"
     },
