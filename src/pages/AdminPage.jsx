@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { TodayView, ClientsView, SyncBar, HebrewDates, HubProvider, HubSearch } from './admin/HubViews';
 import GroupsTab from './admin/GroupsTab';
+import MetricsTab from './admin/MetricsTab';
 import './admin/admin.css';
 import { CATS, SEG_LABEL, Q } from '../lib/auditQuestions';
 
@@ -1242,7 +1243,8 @@ function AuditStatsTab({ toast }) {
 const SECTIONS = [
   { id: 'today',   label: 'היום' },
   { id: 'clients', label: 'לקוחות' },
-  { id: 'leads',   label: 'לידים מהאתר' },
+  { id: 'metrics', label: 'מדדים' },
+  { id: 'leads',  label: 'לידים מהאתר' },
   { id: 'site',    label: 'האתר' },
 ];
 
@@ -1340,6 +1342,7 @@ export default function AdminPage() {
   let body = null;
   if (section === 'today') body = <TodayView newLeads={newLeads} onGo={(s) => go(s)} />;
   if (section === 'clients') body = <ClientsView />;
+  if (section === 'metrics') body = <MetricsTab />;
   if (section === 'leads') {
     const t = LEADS_TABS.some(x => x.id === tab) ? tab : 'leads';
     const C = TAB_COMPONENTS[t];
