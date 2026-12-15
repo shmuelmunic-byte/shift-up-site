@@ -21,6 +21,7 @@ const CHANNELS = [
 ];
 const CHANNEL_LABEL = Object.fromEntries(CHANNELS.map(c => [c.id, c.label]));
 const FORMAT_LABEL = { post: 'פוסט', reel: 'ריל', story: 'סטורי', carousel: 'קרוסלה', status: 'סטטוס' };
+const fmtLabel = (p) => (p.channel === 'status' && p.format === 'story' ? 'סטטוס (תמונה/סרטון)' : FORMAT_LABEL[p.format] || p.format || 'פרסום');
 const STATUS_LABEL = {
   draft: 'טיוטה', approved: 'אושר', scheduled: 'מתוזמן', published: 'פורסם',
   reminded: 'נשלח אליך לפרסום', failed: 'נכשל', skipped: 'דולג',
@@ -40,6 +41,9 @@ const isReview = (p) => mstat(p) === 'review';
 // תזמון/פרסום רק כשאין נכס או שהנכס אושר (גם הדרישה במסד)
 const assetReady = (p) => mstat(p) === 'none' || mstat(p) === 'approved';
 const MEDIA_SHORT = { needed: 'חסר נכס', in_progress: 'בעבודה', review: 'לבדיקה', changes: 'הוחזר', approved: 'נכס ✓' };
+// שגרות קבועות (טיפ יומי, סרטוני Instinct, קריאייטיב): יוצאות מהצינור שלהן, לא מהמסך הזה
+const isAuto = (p) => String(p?.external_id || '').startsWith('auto:');
+const AUTO_LABEL = { 'auto:daily-tip': 'טיפ יומי', 'auto:instinct': 'סרטוני Instinct', 'auto:creative': 'קריאייטיב' };
 const isVideoUrl = (u) => /\.(mp4|webm|mov)(\?|$)/i.test(u || '');
 
 const DEFAULT_STEPS = [
@@ -204,7 +208,8 @@ function PostPanel({ post, campaign, onClose, onSave, onAssetApprove, onAssetRet
     if (!post && d.open) d.close();
   }, [post]);
 
-  const locked = post ? LOCKED.has(post.status) : true;
+  const auto = isAuto(post);
+  const locked = post ? LOCKED.has(post.status) || auto : true;
   const dirty = post && body !== (post.body || '');
   const act = async (patch) => {
     setBusy(true);
@@ -221,7 +226,7 @@ function PostPanel({ post, campaign, onClose, onSave, onAssetApprove, onAssetRet
       {post && <>
         <div className="sp-panel-head">
           <div>
-            <p className="sp-panel-kicker">{CHANNEL_LABEL[post.channel] || post.channel} · {FORMAT_LABEL[post.format] || post.format || 'פרסום'}</p>
+            <p className="sp-panel-kicker">{CHANNEL_LABEL[post.channel] || post.channel} · {fmtLabel(post)}{auto && <span className="sp-auto-tag">קבוע</span>}</p>
             <h1 id="sp-panel-title">{post.title || 'בלי כותרת'}</h1>
           </div>
           <button type="button" className="hub-close" aria-label="סגירה" onClick={onClose}>✕</button>
@@ -270,14 +275,15 @@ function PostPanel({ post, campaign, onClose, onSave, onAssetApprove, onAssetRet
 
           <label className="sp-label" htmlFor="sp-body">הטקסט לפרסום</label>
           <textarea id="sp-body" className="sp-body" value={body} onChange={(e) => setBody(e.target.value)} readOnly={locked} rows={12} dir="auto" />
-          {locked && <p className="hub-readonly">{post.status === 'scheduled' ? 'מתוזמן. כדי לערוך, קודם "חזרה לטיוטה".' : 'כבר יצא, אי אפשר לערוך.'}</p>}
+          {auto && <p className="hub-readonly">יוצא אוטומטית מהצינור שלו, לא מהמסך.</p>}
+          {locked && !auto && <p className="hub-readonly">{post.status === 'scheduled' ? 'מתוזמן. כדי לערוך, קודם "חזרה לטיוטה".' : 'כבר יצא, אי אפשר לערוך.'}</p>}
 
-          <div className="sp-panel-actions">
+          {!auto && <div className="sp-panel-actions">
             {!locked && dirty && <button type="button" className="hub-act" disabled={busy} onClick={() => act({})}>שמור טקסט</button>}
             <button type="button" className="hub-act hub-act-main" disabled={busy || post.status === 'approved' || LOCKED.has(post.status)} onClick={() => act({ status: 'approved' })}>אשר</button>
             <button type="button" className="hub-act" disabled={busy || post.status === 'skipped' || post.status === 'published' || post.status === 'reminded'} onClick={() => act({ status: 'skipped' })}>דלג</button>
             <button type="button" className="hub-act" disabled={busy || post.status === 'draft' || post.status === 'published' || post.status === 'reminded'} onClick={() => act({ status: 'draft' })}>חזרה לטיוטה</button>
-          </div>
+          </div>}
         </div>
       </>}
     </dialog>
@@ -287,10 +293,11 @@ function PostPanel({ post, campaign, onClose, onSave, onAssetApprove, onAssetRet
 // ─── chip ───
 function Chip({ post, onOpen }) {
   return (
-    <button type="button" className="sp-chip" data-st={post.status} onClick={() => onOpen(post)}
-      aria-label={`${CHANNEL_LABEL[post.channel]} ${post.time || ''} ${post.title || ''}, ${STATUS_LABEL[post.status] || post.status}${mstat(post) !== 'none' ? `, ${MEDIA_LABEL[mstat(post)]}` : ''}`}>
+    <button type="button" className="sp-chip" data-st={post.status} data-auto={isAuto(post) || undefined} onClick={() => onOpen(post)}
+      aria-label={`${isAuto(post) ? 'שגרה קבועה, ' : ''}${CHANNEL_LABEL[post.channel]} ${post.time || ''} ${post.title || ''}, ${STATUS_LABEL[post.status] || post.status}${mstat(post) !== 'none' ? `, ${MEDIA_LABEL[mstat(post)]}` : ''}`}>
       <span className="sp-chip-time"><bdi dir="ltr">{post.time || '--:--'}</bdi></span>
-      <span className="sp-chip-title">{post.title || FORMAT_LABEL[post.format] || 'פרסום'}</span>
+      <span className="sp-chip-title">{post.title || fmtLabel(post)}</span>
+      {isAuto(post) && <span className="sp-auto-tag">קבוע</span>}
       {mstat(post) !== 'none' && <span className="sp-chip-as" data-as={mstat(post)}>{MEDIA_SHORT[mstat(post)]}</span>}
     </button>
   );
@@ -402,11 +409,12 @@ function ListView({ posts, onOpen }) {
           <h3>{dayLabel(date)}</h3>
           <ul className="hub-rows">
             {list.map(p => (
-              <li key={p.id} className="hub-row">
+              <li key={p.id} className="hub-row" data-auto={isAuto(p) || undefined}>
                 <button type="button" className="sp-list-btn" onClick={() => onOpen(p)}>
                   <span className="hub-time"><bdi dir="ltr">{p.time || '--:--'}</bdi></span>
                   <span className="sp-list-ch">{CHANNEL_LABEL[p.channel] || p.channel}</span>
-                  <span className="main">{p.title || FORMAT_LABEL[p.format] || 'פרסום'}</span>
+                  <span className="main">{p.title || fmtLabel(p)}</span>
+                  {isAuto(p) && <span className="sp-auto-tag">קבוע</span>}
                   <AssetChip post={p} />
                   <span className="sp-st" data-st={p.status}>{STATUS_LABEL[p.status] || p.status}</span>
                 </button>
@@ -442,7 +450,7 @@ function ApprovalCard({ post, campaignName, children, full }) {
     <li className="sp-ap-card" data-st={post.status}>
       <p className="sp-ap-meta">
         <span className="sp-ap-when">{dayLabel(post.date)}{post.time && <> · <bdi dir="ltr">{post.time}</bdi></>}</span>
-        <span>{CHANNEL_LABEL[post.channel] || post.channel} · {FORMAT_LABEL[post.format] || post.format || 'פרסום'}</span>
+        <span>{CHANNEL_LABEL[post.channel] || post.channel} · {fmtLabel(post)}</span>
         <span>{campaignName || 'שוטף'}</span>
       </p>
       <h4>{post.title || 'בלי כותרת'} <AssetChip post={post} /></h4>
@@ -456,7 +464,9 @@ function ApprovalCard({ post, campaignName, children, full }) {
   );
 }
 
-function ApprovalsView({ posts, campaigns, onStatus, onOpen, onAssetApprove, onAssetReturn }) {
+function ApprovalsView({ posts: allPosts, campaigns, onStatus, onOpen, onAssetApprove, onAssetReturn }) {
+  const posts = useMemo(() => allPosts.filter(p => !isAuto(p)), [allPosts]);
+  const autoPosts = useMemo(() => allPosts.filter(isAuto), [allPosts]);
   const cname = (p) => campaigns.find(c => String(c.id) === String(p.campaign_id))?.name;
   const waiting = useMemo(() => posts.filter(p => p.status === 'draft').sort(byTime), [posts]);
   const done = useMemo(() => posts.filter(p => DONE_GROUPS.some(([k]) => k === p.status)).sort(byTime), [posts]);
@@ -464,6 +474,9 @@ function ApprovalsView({ posts, campaigns, onStatus, onOpen, onAssetApprove, onA
   const missing = useMemo(() => posts.filter(p => isMissing(p) && p.status !== 'skipped').sort(byTime), [posts]);
   return (
     <div className="sp-ap">
+      {autoPosts.length > 0 && (
+        <p className="sp-ap-auto">שגרות קבועות: <bdi>{autoPosts.length}</bdi> ({Object.values(AUTO_LABEL).join(', ')}). יוצאות מהצינור שלהן, לא דורשות אישור. אפשר לראות אותן בגאנט וברשימה.</p>
+      )}
       {review.length > 0 && (
         <section aria-labelledby="sp-ap-review" className="sp-ap-assets">
           <h3 id="sp-ap-review" className="sp-ap-h">נכסים לבדיקה <span className="sp-ap-n">({review.length})</span></h3>
@@ -472,7 +485,7 @@ function ApprovalsView({ posts, campaigns, onStatus, onOpen, onAssetApprove, onA
               <li key={p.id} className="sp-ap-card sp-as-card" data-as="review">
                 <p className="sp-ap-meta">
                   <span className="sp-ap-when">{dayLabel(p.date)}{p.time && <> · <bdi dir="ltr">{p.time}</bdi></>}</span>
-                  <span>{CHANNEL_LABEL[p.channel] || p.channel} · {FORMAT_LABEL[p.format] || p.format || 'פרסום'}</span>
+                  <span>{CHANNEL_LABEL[p.channel] || p.channel} · {fmtLabel(p)}</span>
                   {p.media_owner && <span>{OWNER_LABEL[p.media_owner] || p.media_owner}</span>}
                   {p.media_version > 0 && <span>גרסה <bdi>{p.media_version}</bdi></span>}
                 </p>
@@ -580,12 +593,17 @@ export default function SocialPlanTab({ toast, onDrafts }) {
   const [openId, setOpenId] = useState(null);
   const [confirm, setConfirm] = useState(null); // 'approve' | 'schedule'
   const [busy, setBusy] = useState(false);
-  const { plan, posts, setPosts, setPlan, err, reload } = useSocialPlan(month);
+  const { plan, posts: allPosts, setPosts, setPlan, err, reload } = useSocialPlan(month);
   const today = todayIL().iso;
   const say = (m, t) => (toast ? toast(m, t) : undefined);
 
   const pickView = (v) => { setView(v); try { localStorage.setItem('sp-view', v); } catch { /* private mode */ } };
 
+  const [showAuto, setShowAuto] = useState(true);
+  const autoAll = useMemo(() => allPosts.filter(isAuto), [allPosts]);
+  // כל החישובים (ספירות, תגים, פעולות מרוכזות) רק על פרסומים רגילים; שגרות קבועות רק מוצגות
+  const posts = useMemo(() => allPosts.filter(p => !isAuto(p)), [allPosts]);
+  const calPosts = showAuto ? allPosts : posts;
   const counts = useMemo(() => posts.reduce((a, p) => { a[p.status] = (a[p.status] || 0) + 1; return a; }, {}), [posts]);
   const drafts = counts.draft || 0;
   const reviewN = posts.filter(isReview).length;
@@ -600,7 +618,7 @@ export default function SocialPlanTab({ toast, onDrafts }) {
     if (drafts > 0 || reviewN > 0) setView('approvals');
   }
   useEffect(() => { if (onDrafts && plan !== undefined) onDrafts(drafts + reviewN); }, [drafts, reviewN, plan, onDrafts]);
-  const openPost = posts.find(p => p.id === openId) || null;
+  const openPost = allPosts.find(p => p.id === openId) || null;
   const campaigns = Array.isArray(plan?.campaigns) ? plan.campaigns : [];
   const openCampaign = openPost?.campaign_id ? campaigns.find(c => String(c.id) === String(openPost.campaign_id)) : null;
 
@@ -662,8 +680,10 @@ export default function SocialPlanTab({ toast, onDrafts }) {
   const bulk = async (from, to) => {
     setBusy(true);
     let q = supabase.from('social_posts').update({ status: to }).eq('plan_id', plan.id).eq('status', from);
-    // תזמון: רק פרסומים בלי נכס או עם נכס מאושר (נבחרים לפי מזהה, לא תלוי בעמודה שאולי עוד לא קיימת)
-    if (to === 'scheduled') q = q.in('id', readyIds.length ? readyIds : ['00000000-0000-0000-0000-000000000000']);
+    // רק פרסומים רגילים, לפי מזהה: שגרות קבועות (external_id שמתחיל ב-auto:) לא נוגעים בהן.
+    // תזמון: בנוסף רק בלי נכס או עם נכס מאושר (לא תלוי בעמודה שאולי עוד לא קיימת)
+    const ids = to === 'scheduled' ? readyIds : posts.filter(p => p.status === from).map(p => p.id);
+    q = q.in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']);
     const { data, error } = await q.select('id');
     if (!error && to === 'approved') await supabase.from('social_plans').update({ status: 'approved' }).eq('id', plan.id);
     setBusy(false); setConfirm(null);
@@ -717,6 +737,7 @@ export default function SocialPlanTab({ toast, onDrafts }) {
       <div className="sp-bar">
         <p className="sp-counts">
           {posts.length} פרסומים · {Object.entries(STATUS_LABEL).filter(([k]) => counts[k]).map(([k, l]) => `${counts[k]} ${l}`).join(' · ')}
+          {autoAll.length > 0 && ` · ועוד ${autoAll.length} שגרות קבועות`}
         </p>
         <div className="sp-bar-actions">
           <button type="button" className="hub-act" disabled={busy || !drafts} onClick={() => setConfirm('approve')}>אשר הכול{drafts ? ` (${drafts})` : ''}</button>
@@ -734,17 +755,24 @@ export default function SocialPlanTab({ toast, onDrafts }) {
         ))}
       </div>
 
+      {view !== 'approvals' && autoAll.length > 0 && (
+        <div className="sp-filters" role="group" aria-label="שגרות קבועות">
+          <button type="button" className="sp-filter" aria-pressed={showAuto} onClick={() => setShowAuto(v => !v)}>שגרות קבועות <span className="sp-ap-n">({autoAll.length})</span></button>
+        </div>
+      )}
+
       {view === 'approvals'
-        ? <ApprovalsView posts={posts} campaigns={campaigns} onStatus={quickStatus} onOpen={(p) => setOpenId(p.id)} onAssetApprove={approveAsset} onAssetReturn={setReturning} />
+        ? <ApprovalsView posts={allPosts} campaigns={campaigns} onStatus={quickStatus} onOpen={(p) => setOpenId(p.id)} onAssetApprove={approveAsset} onAssetReturn={setReturning} />
         : view === 'gantt'
-          ? <Gantt month={month} campaigns={campaigns} posts={posts} onOpen={(p) => setOpenId(p.id)} today={today} />
-          : <ListView posts={posts} onOpen={(p) => setOpenId(p.id)} />}
+          ? <Gantt month={month} campaigns={campaigns} posts={calPosts} onOpen={(p) => setOpenId(p.id)} today={today} />
+          : <ListView posts={calPosts} onOpen={(p) => setOpenId(p.id)} />}
 
       <ul className="sp-legend" aria-label="מקרא">
         {['draft', 'approved', 'scheduled', 'published', 'reminded', 'failed', 'skipped'].map(s => (
           <li key={s}><span className="sp-chip sp-chip-key" data-st={s} aria-hidden="true" />{STATUS_LABEL[s]}</li>
         ))}
         <li><span className="sp-chip-as sp-as-key" data-as="needed" aria-hidden="true">חסר נכס</span>נכס חסר או הוחזר</li>
+        {autoAll.length > 0 && <li><span className="sp-auto-tag" aria-hidden="true">קבוע</span>שגרה קבועה, יוצאת מהצינור שלה</li>}
         <li><span className="sp-shade-key" aria-hidden="true" />שבת, לא מפרסמים</li>
       </ul>
     </>;
