@@ -275,7 +275,7 @@ function PostPanel({ post, campaign, onClose, onSave, onAssetApprove, onAssetRet
 
           <label className="sp-label" htmlFor="sp-body">הטקסט לפרסום</label>
           <textarea id="sp-body" className="sp-body" value={body} onChange={(e) => setBody(e.target.value)} readOnly={locked} rows={12} dir="auto" />
-          {auto && <p className="hub-readonly">יוצא אוטומטית מהצינור שלו, לא מהמסך.</p>}
+          {auto && <p className="hub-readonly">{post.external_id === 'auto:daily-tip' ? 'יוצא אוטומטית מבנק הטיפים, לא מהמסך.' : 'מגיע מ-Instinct בבוקר, ואתה מאשר בוואטסאפ לפני העלאה. לא מאושר מהמסך.'}</p>}
           {locked && !auto && <p className="hub-readonly">{post.status === 'scheduled' ? 'מתוזמן. כדי לערוך, קודם "חזרה לטיוטה".' : 'כבר יצא, אי אפשר לערוך.'}</p>}
 
           {!auto && <div className="sp-panel-actions">
