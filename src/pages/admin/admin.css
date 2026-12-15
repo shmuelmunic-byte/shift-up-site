@@ -1192,3 +1192,13 @@ button.hub-check:hover::after { opacity: 0.5; }
 /* toast לא מכסה את התפריט התחתון בנייד */
 .adm-toast { translate: -50% 0; bottom: calc(74px + env(safe-area-inset-bottom)); }
 @media (min-width: 900px) { .adm-toast { bottom: 28px; } }
+
+/* שגרות קבועות (external_id auto:*): מוצגות, אבל קלות יותר מפרסומי תוכן */
+.sp-auto-tag { display: inline-block; padding: 0 5px; font-size: 0.62rem; font-weight: 600; line-height: 1.5; white-space: nowrap; color: var(--text-muted); border: 1px solid var(--ad-line); border-radius: 3px; background: transparent; vertical-align: middle; margin-inline-start: 6px; }
+.sp-chip .sp-auto-tag { justify-self: start; margin-inline-start: 0; }
+.sp-chip[data-auto] { background: var(--ad-sunken); border-color: var(--ad-line); border-style: solid; border-inline-start-width: 2px; color: var(--text-secondary); }
+.sp-chip[data-auto] .sp-chip-title { font-weight: 500; font-size: 0.7rem; }
+.sp-chip[data-auto]:hover { border-color: var(--ad-line-strong); }
+.hub-row[data-auto] .main, .hub-row[data-auto] .hub-time, .hub-row[data-auto] .sp-list-ch { color: var(--text-muted); font-weight: 400; }
+.hub-row[data-auto] .sp-st { opacity: 0.6; }
+.sp-ap-auto { margin: 0 0 12px; padding: 8px 12px; font-size: 0.82rem; color: var(--text-secondary); background: var(--ad-sunken); border: 1px solid var(--ad-line); border-radius: 3px; }
