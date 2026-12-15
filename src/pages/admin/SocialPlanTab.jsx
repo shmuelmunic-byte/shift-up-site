@@ -27,6 +27,21 @@ const STATUS_LABEL = {
 };
 const LOCKED = new Set(['scheduled', 'published', 'reminded']);
 
+// נכס (תמונה/וידאו) לכל פרסום. עמודות media_* נוספות במיגרציה 20261215b: אם עוד לא קיימות, undefined = 'none'.
+const MEDIA_LABEL = {
+  none: 'אין צורך', needed: 'חסר נכס', in_progress: 'בעבודה', review: 'לבדיקה שלך',
+  changes: 'הוחזר לתיקון', approved: 'נכס אושר',
+};
+const OWNER_LABEL = { designer: 'מעצב', 'video-editor': 'עורך וידאו', shmuel: 'שמואל' };
+const mstat = (p) => p?.media_status || 'none';
+const MISSING = new Set(['needed', 'in_progress', 'changes']);
+const isMissing = (p) => MISSING.has(mstat(p));
+const isReview = (p) => mstat(p) === 'review';
+// תזמון/פרסום רק כשאין נכס או שהנכס אושר (גם הדרישה במסד)
+const assetReady = (p) => mstat(p) === 'none' || mstat(p) === 'approved';
+const MEDIA_SHORT = { needed: 'חסר נכס', in_progress: 'בעבודה', review: 'לבדיקה', changes: 'הוחזר', approved: 'נכס ✓' };
+const isVideoUrl = (u) => /\.(mp4|webm|mov)(\?|$)/i.test(u || '');
+
 const DEFAULT_STEPS = [
   { key: 'profile', label: 'קורא את הפרופיל ואת המטרות', done: false },
   { key: 'history', label: 'בודק מה עבד ומתי הקהל פעיל', done: false },
@@ -127,8 +142,54 @@ function Confirm({ open, title, children, okLabel, onOk, onCancel }) {
   );
 }
 
+// ─── asset: chip, return-for-changes dialog ───
+function AssetChip({ post }) {
+  const m = mstat(post);
+  if (m === 'none') return null;
+  return <span className="sp-as" data-as={m}>{MEDIA_LABEL[m]}</span>;
+}
+
+function ReturnDialog({ post, onSubmit, onCancel }) {
+  const ref = useRef(null);
+  const [text, setText] = useState('');
+  const [seen, setSeen] = useState(null);
+  if (seen !== (post?.id || null)) { setSeen(post?.id || null); setText(''); }
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (post && !d.open) d.showModal();
+    if (!post && d.open) d.close();
+  }, [post]);
+  const submit = (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    onSubmit(post, text.trim());
+  };
+  return (
+    <dialog ref={ref} className="sp-confirm" aria-labelledby="sp-ret-title" onClose={onCancel}>
+      <form onSubmit={submit}>
+        <h1 id="sp-ret-title">החזרה לתיקון{post?.title ? `: ${post.title}` : ''}</h1>
+        <label className="sp-label" htmlFor="sp-ret-note">מה לשנות?</label>
+        <textarea id="sp-ret-note" className="sp-body sp-ret-note" required rows={4} dir="auto" value={text} onChange={(e) => setText(e.target.value)} />
+        <div className="sp-confirm-actions">
+          <button type="submit" className="hub-act hub-act-main" disabled={!text.trim()}>החזר לתיקון</button>
+          <button type="button" className="hub-act" onClick={onCancel}>ביטול</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+function AssetButtons({ post, onApprove, onReturn, disabled }) {
+  if (!isReview(post)) return null;
+  return <>
+    <button type="button" className="hub-act hub-act-main" disabled={disabled} onClick={() => onApprove(post)}>אשר נכס</button>
+    <button type="button" className="hub-act" disabled={disabled} onClick={() => onReturn(post)}>החזר לתיקון</button>
+  </>;
+}
+
 // ─── post drawer ───
-function PostPanel({ post, campaign, onClose, onSave }) {
+function PostPanel({ post, campaign, onClose, onSave, onAssetApprove, onAssetReturn }) {
   const ref = useRef(null);
   const [body, setBody] = useState(post?.body || '');
   const [busy, setBusy] = useState(false);
@@ -152,7 +213,8 @@ function PostPanel({ post, campaign, onClose, onSave }) {
     await onSave(post, p);
     setBusy(false);
   };
-  const isVideo = post?.media_url && /\.(mp4|webm|mov)(\?|$)/i.test(post.media_url);
+  const isVideo = isVideoUrl(post?.media_url);
+  const hasAsset = post && (mstat(post) !== 'none' || post.media_need);
 
   return (
     <dialog ref={ref} className="sp-panel" aria-labelledby="sp-panel-title" onClose={onClose}>
@@ -173,7 +235,31 @@ function PostPanel({ post, campaign, onClose, onSave }) {
             {post.error && <div><dt>שגיאה</dt><dd className="late">{post.error}</dd></div>}
           </dl>
 
-          {post.media_url && (
+          {hasAsset && (
+            <section className="sp-asset" aria-labelledby="sp-asset-h" data-as={mstat(post)}>
+              <h2 id="sp-asset-h" className="sp-asset-h">נכס <AssetChip post={post} />{post.media_version > 0 && <span className="sp-asset-v">גרסה <bdi>{post.media_version}</bdi></span>}</h2>
+              <dl className="hub-details">
+                <div><dt>סטטוס</dt><dd>{MEDIA_LABEL[mstat(post)]}</dd></div>
+                {post.media_owner && <div><dt>אצל</dt><dd>{OWNER_LABEL[post.media_owner] || post.media_owner}</dd></div>}
+                {post.media_need && <div><dt>מה צריך</dt><dd>{post.media_need}</dd></div>}
+                {post.media_note && <div><dt>הערה שלך</dt><dd>{post.media_note}</dd></div>}
+              </dl>
+              {post.media_url && (
+                <div className="sp-media">
+                  {isVideo
+                    ? <video src={post.media_url} controls preload="metadata" />
+                    : <img src={post.media_url} alt={post.title || 'נכס לפרסום'} loading="lazy" />}
+                </div>
+              )}
+              {isReview(post) && (
+                <div className="sp-asset-actions">
+                  <AssetButtons post={post} disabled={busy} onApprove={onAssetApprove} onReturn={onAssetReturn} />
+                </div>
+              )}
+            </section>
+          )}
+
+          {!hasAsset && post.media_url && (
             <div className="sp-media">
               {isVideo
                 ? <video src={post.media_url} controls preload="metadata" />
@@ -202,9 +288,10 @@ function PostPanel({ post, campaign, onClose, onSave }) {
 function Chip({ post, onOpen }) {
   return (
     <button type="button" className="sp-chip" data-st={post.status} onClick={() => onOpen(post)}
-      aria-label={`${CHANNEL_LABEL[post.channel]} ${post.time || ''} ${post.title || ''}, ${STATUS_LABEL[post.status] || post.status}`}>
+      aria-label={`${CHANNEL_LABEL[post.channel]} ${post.time || ''} ${post.title || ''}, ${STATUS_LABEL[post.status] || post.status}${mstat(post) !== 'none' ? `, ${MEDIA_LABEL[mstat(post)]}` : ''}`}>
       <span className="sp-chip-time"><bdi dir="ltr">{post.time || '--:--'}</bdi></span>
       <span className="sp-chip-title">{post.title || FORMAT_LABEL[post.format] || 'פרסום'}</span>
+      {mstat(post) !== 'none' && <span className="sp-chip-as" data-as={mstat(post)}>{MEDIA_SHORT[mstat(post)]}</span>}
     </button>
   );
 }
@@ -290,14 +377,26 @@ function Gantt({ month, campaigns, posts, onOpen, today }) {
 
 // ─── list (phone-friendly alternative) ───
 function ListView({ posts, onOpen }) {
+  const [filter, setFilter] = useState('all');
+  const nMissing = posts.filter(isMissing).length;
+  const nReview = posts.filter(isReview).length;
+  const shown = useMemo(() => (filter === 'missing' ? posts.filter(isMissing) : filter === 'review' ? posts.filter(isReview) : posts), [posts, filter]);
   const groups = useMemo(() => {
     const g = new Map();
-    [...posts].sort(byTime).forEach(p => { if (!g.has(p.date)) g.set(p.date, []); g.get(p.date).push(p); });
+    [...shown].sort(byTime).forEach(p => { if (!g.has(p.date)) g.set(p.date, []); g.get(p.date).push(p); });
     return [...g.entries()];
-  }, [posts]);
-  if (!groups.length) return <p className="hub-empty">אין פרסומים בתוכנית הזו.</p>;
+  }, [shown]);
+  const filters = (
+    <div className="sp-filters" role="group" aria-label="סינון">
+      {[['all', 'הכול', posts.length], ['missing', 'חסר נכס', nMissing], ['review', 'נכס לבדיקה', nReview]].map(([k, l, n]) => (
+        <button key={k} type="button" className="sp-filter" aria-pressed={filter === k} onClick={() => setFilter(k)}>{l} <span className="sp-ap-n">({n})</span></button>
+      ))}
+    </div>
+  );
+  if (!groups.length) return <div className="sp-list">{filters}<p className="hub-empty">{filter === 'all' ? 'אין פרסומים בתוכנית הזו.' : 'אין פרסומים בסינון הזה.'}</p></div>;
   return (
     <div className="sp-list">
+      {filters}
       {groups.map(([date, list]) => (
         <section key={date} className="sp-list-day">
           <h3>{dayLabel(date)}</h3>
@@ -308,6 +407,7 @@ function ListView({ posts, onOpen }) {
                   <span className="hub-time"><bdi dir="ltr">{p.time || '--:--'}</bdi></span>
                   <span className="sp-list-ch">{CHANNEL_LABEL[p.channel] || p.channel}</span>
                   <span className="main">{p.title || FORMAT_LABEL[p.format] || 'פרסום'}</span>
+                  <AssetChip post={p} />
                   <span className="sp-st" data-st={p.status}>{STATUS_LABEL[p.status] || p.status}</span>
                 </button>
               </li>
@@ -329,7 +429,7 @@ const DONE_GROUPS = [
 
 function Media({ post }) {
   if (post.media_url) {
-    return /\.(mp4|webm|mov)(\?|$)/i.test(post.media_url)
+    return isVideoUrl(post.media_url)
       ? <video className="sp-ap-media" src={post.media_url} controls preload="metadata" />
       : <img className="sp-ap-media" src={post.media_url} alt={post.title || 'מדיה לפרסום'} loading="lazy" />;
   }
@@ -345,7 +445,7 @@ function ApprovalCard({ post, campaignName, children, full }) {
         <span>{CHANNEL_LABEL[post.channel] || post.channel} · {FORMAT_LABEL[post.format] || post.format || 'פרסום'}</span>
         <span>{campaignName || 'שוטף'}</span>
       </p>
-      <h4>{post.title || 'בלי כותרת'}</h4>
+      <h4>{post.title || 'בלי כותרת'} <AssetChip post={post} /></h4>
       {full && <>
         {post.body && <p className="sp-ap-body" dir="auto">{post.body}</p>}
         {post.why && <p className="sp-ap-why"><b>למה:</b> {post.why}</p>}
@@ -356,12 +456,63 @@ function ApprovalCard({ post, campaignName, children, full }) {
   );
 }
 
-function ApprovalsView({ posts, campaigns, onStatus, onOpen }) {
+function ApprovalsView({ posts, campaigns, onStatus, onOpen, onAssetApprove, onAssetReturn }) {
   const cname = (p) => campaigns.find(c => String(c.id) === String(p.campaign_id))?.name;
   const waiting = useMemo(() => posts.filter(p => p.status === 'draft').sort(byTime), [posts]);
   const done = useMemo(() => posts.filter(p => DONE_GROUPS.some(([k]) => k === p.status)).sort(byTime), [posts]);
+  const review = useMemo(() => posts.filter(isReview).sort(byTime), [posts]);
+  const missing = useMemo(() => posts.filter(p => isMissing(p) && p.status !== 'skipped').sort(byTime), [posts]);
   return (
     <div className="sp-ap">
+      {review.length > 0 && (
+        <section aria-labelledby="sp-ap-review" className="sp-ap-assets">
+          <h3 id="sp-ap-review" className="sp-ap-h">נכסים לבדיקה <span className="sp-ap-n">({review.length})</span></h3>
+          <ul className="sp-ap-list">
+            {review.map(p => (
+              <li key={p.id} className="sp-ap-card sp-as-card" data-as="review">
+                <p className="sp-ap-meta">
+                  <span className="sp-ap-when">{dayLabel(p.date)}{p.time && <> · <bdi dir="ltr">{p.time}</bdi></>}</span>
+                  <span>{CHANNEL_LABEL[p.channel] || p.channel} · {FORMAT_LABEL[p.format] || p.format || 'פרסום'}</span>
+                  {p.media_owner && <span>{OWNER_LABEL[p.media_owner] || p.media_owner}</span>}
+                  {p.media_version > 0 && <span>גרסה <bdi>{p.media_version}</bdi></span>}
+                </p>
+                <h4>{p.title || 'בלי כותרת'} <AssetChip post={p} /></h4>
+                {p.media_need && <p className="sp-ap-why"><b>מה ביקשת:</b> {p.media_need}</p>}
+                {p.media_url
+                  ? (isVideoUrl(p.media_url)
+                    ? <video className="sp-as-media" src={p.media_url} controls preload="metadata" />
+                    : <img className="sp-as-media" src={p.media_url} alt={p.title || 'נכס לבדיקה'} loading="lazy" />)
+                  : <p className="hub-err">אין קובץ לנכס הזה (media_url ריק).</p>}
+                <div className="sp-ap-actions">
+                  <AssetButtons post={p} onApprove={onAssetApprove} onReturn={onAssetReturn} />
+                  <button type="button" className="hub-act" onClick={() => onOpen(p)}>פתח</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {missing.length > 0 && (
+        <section aria-labelledby="sp-ap-missing">
+          <h3 id="sp-ap-missing" className="sp-ap-h">חסר נכס <span className="sp-ap-n">({missing.length})</span></h3>
+          <ul className="sp-miss">
+            {missing.map(p => (
+              <li key={p.id} data-as={mstat(p)}>
+                <button type="button" className="sp-miss-btn" onClick={() => onOpen(p)}>
+                  <span className="sp-miss-top">
+                    <span className="sp-ap-when">{dayLabel(p.date)}</span>
+                    <span className="sp-miss-title">{p.title || 'בלי כותרת'}</span>
+                    <AssetChip post={p} />
+                    {p.media_owner && <span className="sp-miss-owner">{OWNER_LABEL[p.media_owner] || p.media_owner}</span>}
+                  </span>
+                  {p.media_need && <span className="sp-miss-need">{p.media_need}</span>}
+                  {mstat(p) === 'changes' && p.media_note && <span className="sp-miss-note"><b>הערה שלך:</b> {p.media_note}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section aria-labelledby="sp-ap-wait">
         <h3 id="sp-ap-wait" className="sp-ap-h">מחכה לאישור <span className="sp-ap-n">({waiting.length})</span></h3>
         {waiting.length === 0
@@ -437,13 +588,18 @@ export default function SocialPlanTab({ toast, onDrafts }) {
 
   const counts = useMemo(() => posts.reduce((a, p) => { a[p.status] = (a[p.status] || 0) + 1; return a; }, {}), [posts]);
   const drafts = counts.draft || 0;
-  const approved = counts.approved || 0;
+  const reviewN = posts.filter(isReview).length;
+  const approvedAll = posts.filter(p => p.status === 'approved');
+  const readyIds = approvedAll.filter(assetReady).map(p => p.id);
+  const approved = readyIds.length;
+  const skippedN = approvedAll.length - readyIds.length;
+  const [returning, setReturning] = useState(null);
   const [autoFor, setAutoFor] = useState(null);
   if (plan?.id && posts.length && autoFor !== plan.id) {
     setAutoFor(plan.id);
-    if (drafts > 0) setView('approvals');
+    if (drafts > 0 || reviewN > 0) setView('approvals');
   }
-  useEffect(() => { if (onDrafts && plan !== undefined) onDrafts(drafts); }, [drafts, plan, onDrafts]);
+  useEffect(() => { if (onDrafts && plan !== undefined) onDrafts(drafts + reviewN); }, [drafts, reviewN, plan, onDrafts]);
   const openPost = posts.find(p => p.id === openId) || null;
   const campaigns = Array.isArray(plan?.campaigns) ? plan.campaigns : [];
   const openCampaign = openPost?.campaign_id ? campaigns.find(c => String(c.id) === String(openPost.campaign_id)) : null;
@@ -484,9 +640,31 @@ export default function SocialPlanTab({ toast, onDrafts }) {
     say(`"${post.title || 'פרסום'}" סומן: ${STATUS_LABEL[status]}`);
   };
 
+  // נכס: אישור / החזרה לתיקון, אופטימי עם חזרה אחורה
+  const assetPatch = async (post, patch, msg) => {
+    setPosts(ps => ps.map(x => (x.id === post.id ? { ...x, ...patch } : x)));
+    const { data, error } = await supabase.from('social_posts').update(patch).eq('id', post.id).select().single();
+    if (error) {
+      setPosts(ps => ps.map(x => (x.id === post.id ? post : x)));
+      say('לא עודכן: ' + error.message, 'error');
+      return false;
+    }
+    if (data) setPosts(ps => ps.map(x => (x.id === post.id ? data : x)));
+    say(msg);
+    return true;
+  };
+  const approveAsset = (post) => assetPatch(post, { media_status: 'approved', media_note: null }, `הנכס של "${post.title || 'פרסום'}" אושר`);
+  const returnAsset = async (post, note) => {
+    setReturning(null);
+    await assetPatch(post, { media_status: 'changes', media_note: note }, `הנכס של "${post.title || 'פרסום'}" הוחזר לתיקון`);
+  };
+
   const bulk = async (from, to) => {
     setBusy(true);
-    const { data, error } = await supabase.from('social_posts').update({ status: to }).eq('plan_id', plan.id).eq('status', from).select('id');
+    let q = supabase.from('social_posts').update({ status: to }).eq('plan_id', plan.id).eq('status', from);
+    // תזמון: רק פרסומים בלי נכס או עם נכס מאושר (נבחרים לפי מזהה, לא תלוי בעמודה שאולי עוד לא קיימת)
+    if (to === 'scheduled') q = q.in('id', readyIds.length ? readyIds : ['00000000-0000-0000-0000-000000000000']);
+    const { data, error } = await q.select('id');
     if (!error && to === 'approved') await supabase.from('social_plans').update({ status: 'approved' }).eq('id', plan.id);
     setBusy(false); setConfirm(null);
     if (error) { say('לא עודכן: ' + error.message, 'error'); return; }
@@ -494,7 +672,7 @@ export default function SocialPlanTab({ toast, onDrafts }) {
     reload();
   };
 
-  const scheduled = posts.filter(p => p.status === 'approved');
+  const scheduled = approvedAll.filter(assetReady);
   const autoN = scheduled.filter(p => p.channel === 'instagram' || p.channel === 'linkedin').length;
   const packN = scheduled.length - autoN;
 
@@ -551,13 +729,13 @@ export default function SocialPlanTab({ toast, onDrafts }) {
       <div className="admin-tabs sp-view" role="tablist" aria-label="תצוגה">
         {[['approvals', 'אישורים'], ['gantt', 'גאנט'], ['list', 'רשימה לפי תאריך']].map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={view === k} className="admin-tab" data-active={view === k} onClick={() => pickView(k)}>
-            {l}{k === 'approvals' && drafts > 0 && <span className="adm-count" aria-label={`${drafts} מחכים לאישור`}>{drafts}</span>}
+            {l}{k === 'approvals' && drafts + reviewN > 0 && <span className="adm-count" aria-label={`${drafts + reviewN} מחכים לאישור`}>{drafts + reviewN}</span>}
           </button>
         ))}
       </div>
 
       {view === 'approvals'
-        ? <ApprovalsView posts={posts} campaigns={campaigns} onStatus={quickStatus} onOpen={(p) => setOpenId(p.id)} />
+        ? <ApprovalsView posts={posts} campaigns={campaigns} onStatus={quickStatus} onOpen={(p) => setOpenId(p.id)} onAssetApprove={approveAsset} onAssetReturn={setReturning} />
         : view === 'gantt'
           ? <Gantt month={month} campaigns={campaigns} posts={posts} onOpen={(p) => setOpenId(p.id)} today={today} />
           : <ListView posts={posts} onOpen={(p) => setOpenId(p.id)} />}
@@ -566,6 +744,7 @@ export default function SocialPlanTab({ toast, onDrafts }) {
         {['draft', 'approved', 'scheduled', 'published', 'reminded', 'failed', 'skipped'].map(s => (
           <li key={s}><span className="sp-chip sp-chip-key" data-st={s} aria-hidden="true" />{STATUS_LABEL[s]}</li>
         ))}
+        <li><span className="sp-chip-as sp-as-key" data-as="needed" aria-hidden="true">חסר נכס</span>נכס חסר או הוחזר</li>
         <li><span className="sp-shade-key" aria-hidden="true" />שבת, לא מפרסמים</li>
       </ul>
     </>;
@@ -582,7 +761,8 @@ export default function SocialPlanTab({ toast, onDrafts }) {
 
       {content}
 
-      <PostPanel post={openPost} campaign={openCampaign} onClose={() => setOpenId(null)} onSave={savePost} />
+      <PostPanel post={openPost} campaign={openCampaign} onClose={() => setOpenId(null)} onSave={savePost} onAssetApprove={approveAsset} onAssetReturn={setReturning} />
+      <ReturnDialog post={returning} onSubmit={returnAsset} onCancel={() => setReturning(null)} />
 
       <Confirm open={confirm === 'approve'} title={`לאשר ${drafts} טיוטות?`} okLabel={`אשר ${drafts}`}
         onOk={() => bulk('draft', 'approved')} onCancel={() => setConfirm(null)}>
@@ -591,6 +771,7 @@ export default function SocialPlanTab({ toast, onDrafts }) {
       <Confirm open={confirm === 'schedule'} title={`לתזמן ${approved} פרסומים?`} okLabel={`תזמן ${approved}`}
         onOk={() => bulk('approved', 'scheduled')} onCancel={() => setConfirm(null)}>
         {autoN > 0 && <p><b>{autoN}</b> באינסטגרם ובלינקדאין יתפרסמו אוטומטית בשעה שלהם.</p>}
+        {skippedN > 0 && <p className="hub-err"><b>{skippedN}</b> לא יתוזמנו כי הנכס שלהם עוד לא אושר. הם נשארים "אושר" עד שהנכס יאושר.</p>}
         {packN > 0 && <p><b>{packN}</b> של סטטוס וקבוצה יגיעו אליך בשעה שלהם ל"הודעה לעצמי" בוואטסאפ, כחבילה מוכנה לפרסום.</p>}
         <p>אחרי התזמון אי אפשר לערוך טקסט בלי להחזיר לטיוטה.</p>
       </Confirm>

@@ -1140,3 +1140,55 @@ button.hub-check:hover::after { opacity: 0.5; }
   .sp-ap-card > * { grid-column: 1; }
   .sp-ap-card > .sp-ap-actions { grid-column: 2; grid-row: 1 / span 5; align-self: start; margin-top: 0; }
 }
+
+/* ── נכסים (15.12.2026): צ'יפ סטטוס נכס, סימון חסר/הוחזר בגאנט, כרטיסי בדיקה ── */
+.sp-as { display: inline-block; padding: 0 6px; font-size: 0.74rem; font-weight: 600; line-height: 1.6; white-space: nowrap; border: 1px solid var(--ad-line-strong); border-radius: 3px; color: var(--text-secondary); vertical-align: middle; }
+.sp-as[data-as="needed"], .sp-as[data-as="changes"] { background: var(--ad-danger-bg); border-color: var(--ad-danger); color: var(--ad-danger); }
+.sp-as[data-as="in_progress"] { border-style: dashed; border-color: var(--cat-wait); }
+.sp-as[data-as="review"] { background: var(--brand-prime); border-color: var(--brand-prime); color: var(--ad-on-brand); }
+.sp-as[data-as="approved"] { color: var(--cat-client); border-color: var(--cat-client); }
+.sp-ap-card h4 .sp-as { margin-inline-start: 6px; }
+
+.sp-chip-as { display: block; margin-top: 3px; padding: 1px 3px; font-size: 0.62rem; font-weight: 700; line-height: 1.3; text-align: center; border: 1px solid var(--ad-line-strong); color: var(--text-secondary); background: var(--ad-surface); }
+.sp-chip-as[data-as="needed"], .sp-chip-as[data-as="changes"] { background: var(--ad-danger); border-color: var(--ad-danger); color: #fff; }
+.sp-chip-as[data-as="in_progress"] { border-style: dashed; border-color: var(--cat-wait); }
+.sp-chip-as[data-as="review"] { background: var(--brand-prime); border-color: var(--brand-prime); color: var(--ad-on-brand); }
+.sp-chip-as[data-as="approved"] { color: var(--cat-client); border-color: var(--cat-client); }
+.sp-as-key { display: inline-block; margin: 0; }
+
+.sp-ap-assets .sp-ap-h { border-bottom-color: var(--brand-prime); border-bottom-width: 2px; }
+.sp-as-card { border-inline-start: 3px solid var(--brand-prime); }
+.sp-as-media { display: block; width: 100%; max-width: 560px; max-height: 70vh; object-fit: contain; border: 1px solid var(--ad-line); background: var(--ad-sunken); }
+
+.sp-miss { list-style: none; margin: 0; padding: 0; }
+.sp-miss li { border-bottom: 1px solid var(--ad-line); border-inline-start: 3px solid var(--ad-line-strong); }
+.sp-miss li[data-as="changes"] { border-inline-start-color: var(--ad-danger); }
+.sp-miss li[data-as="needed"] { border-inline-start-color: var(--ad-danger); }
+.sp-miss-btn { display: grid; gap: 3px; width: 100%; min-height: 48px; padding: 10px 12px; border: none; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.sp-miss-btn:hover .sp-miss-title { color: var(--brand-prime); }
+.sp-miss-btn:focus-visible { outline: 2px solid var(--brand-prime); outline-offset: -2px; }
+.sp-miss-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 0.88rem; }
+.sp-miss-title { font-weight: 700; }
+.sp-miss-owner { color: var(--text-muted); font-size: 0.82rem; }
+.sp-miss-need, .sp-miss-note { font-size: 0.84rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.sp-miss-note b { color: var(--ad-danger); font-weight: 600; }
+
+.sp-asset { border: 1px solid var(--ad-line-strong); border-inline-start: 3px solid var(--ad-line-strong); padding: 10px 12px 12px; display: grid; gap: 10px; }
+.sp-asset[data-as="needed"], .sp-asset[data-as="changes"] { border-inline-start-color: var(--ad-danger); }
+.sp-asset[data-as="review"] { border-inline-start-color: var(--brand-prime); }
+.sp-asset-h { margin: 0; font-size: 0.98rem; display: flex; align-items: center; gap: 10px; }
+.sp-asset-v { font-size: 0.8rem; font-weight: 500; color: var(--text-muted); }
+.sp-asset-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-asset-actions .hub-act { min-height: 42px; padding: 0 16px; font-size: 0.9rem; }
+.sp-ret-note { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; min-height: 100px; }
+
+.sp-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.sp-filter { min-height: 40px; padding: 0 12px; border: 1px solid var(--ad-line-strong); border-radius: 3px; background: var(--ad-surface); color: var(--text-secondary); font: inherit; font-size: 0.86rem; cursor: pointer; }
+.sp-filter[aria-pressed="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--ad-bg); }
+.sp-filter[aria-pressed="true"] .sp-ap-n { color: inherit; }
+.sp-filter:focus-visible { outline: 2px solid var(--brand-prime); outline-offset: 2px; }
+.sp-list-btn .sp-as { flex-shrink: 0; }
+
+/* toast לא מכסה את התפריט התחתון בנייד */
+.adm-toast { translate: -50% 0; bottom: calc(74px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) { .adm-toast { bottom: 28px; } }

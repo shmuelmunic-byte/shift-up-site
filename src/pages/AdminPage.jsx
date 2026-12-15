@@ -47,15 +47,15 @@ function Toast({ msg, type, onClose }) {
   }, [onClose]);
   const isErr = type === 'error';
   return (
-    <div style={{
-      position: 'fixed', bottom: 28, left: '50%', transform: 'translateX(-50%)',
+    <div role="status" className="adm-toast" style={{
+      position: 'fixed', left: '50%',
       zIndex: 9999, display: 'flex', alignItems: 'center', gap: 10,
       padding: '12px 20px', borderRadius: 3,
       background: isErr ? 'var(--ad-danger-bg)' : 'var(--ad-ok-bg)',
       border: `1.5px solid ${isErr ? 'var(--ad-danger-line)' : 'var(--ad-brand-line)'}`,
       boxShadow: '0 8px 40px var(--ad-shadow)',
       color: isErr ? 'var(--ad-danger)' : 'var(--brand-prime)',
-      fontWeight: 700, fontSize: '0.9rem', whiteSpace: 'nowrap',
+      fontWeight: 700, fontSize: '0.9rem', whiteSpace: 'nowrap', maxWidth: 'calc(100vw - 24px)',
       animation: 'ig-fade-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) both',
     }}>
       {isErr ? <IconX size={15} /> : <IconCheck size={15} />}
@@ -1323,8 +1323,14 @@ export default function AdminPage() {
     supabase.from('leads').select('id', { count: 'exact', head: true }).eq('handled', false)
       .then(({ count, error }) => { if (alive && !error) setNewLeads(count || 0); });
     // טיוטות בתוכנית החודשית שמחכות לאישור (הטבלה עוד לא קיימת → שקט)
-    supabase.from('social_posts').select('id', { count: 'exact', head: true }).eq('status', 'draft')
-      .then(({ count, error }) => { if (alive && !error) setSocialDrafts(count || 0); });
+    // + נכסים לבדיקה (העמודה media_status נוספת במיגרציה 20261215b; חסרה → שגיאה, סופרים טיוטות בלבד)
+    Promise.all([
+      supabase.from('social_posts').select('id', { count: 'exact', head: true }).eq('status', 'draft'),
+      supabase.from('social_posts').select('id', { count: 'exact', head: true }).eq('media_status', 'review'),
+    ]).then(([d, r]) => {
+      if (!alive || d.error) return;
+      setSocialDrafts((d.count || 0) + (r.error ? 0 : (r.count || 0)));
+    });
     return () => { alive = false; };
   }, [section, tab]);
 
