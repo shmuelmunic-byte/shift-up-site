@@ -319,6 +319,90 @@ function ListView({ posts, onOpen }) {
   );
 }
 
+// ─── approvals: what waits for a yes, and what already got one ───
+const DONE_GROUPS = [
+  ['approved', 'אושר, ממתין לתזמון'],
+  ['scheduled', 'מתוזמן'],
+  ['published', 'פורסם'],
+  ['reminded', 'נשלח אליך לפרסום'],
+];
+
+function Media({ post }) {
+  if (post.media_url) {
+    return /\.(mp4|webm|mov)(\?|$)/i.test(post.media_url)
+      ? <video className="sp-ap-media" src={post.media_url} controls preload="metadata" />
+      : <img className="sp-ap-media" src={post.media_url} alt={post.title || 'מדיה לפרסום'} loading="lazy" />;
+  }
+  if (post.media_path) return <p className="hub-folder">מדיה במרכז: <bdi dir="ltr">{post.media_path}</bdi></p>;
+  return null;
+}
+
+function ApprovalCard({ post, campaignName, children, full }) {
+  return (
+    <li className="sp-ap-card" data-st={post.status}>
+      <p className="sp-ap-meta">
+        <span className="sp-ap-when">{dayLabel(post.date)}{post.time && <> · <bdi dir="ltr">{post.time}</bdi></>}</span>
+        <span>{CHANNEL_LABEL[post.channel] || post.channel} · {FORMAT_LABEL[post.format] || post.format || 'פרסום'}</span>
+        <span>{campaignName || 'שוטף'}</span>
+      </p>
+      <h4>{post.title || 'בלי כותרת'}</h4>
+      {full && <>
+        {post.body && <p className="sp-ap-body" dir="auto">{post.body}</p>}
+        {post.why && <p className="sp-ap-why"><b>למה:</b> {post.why}</p>}
+        <Media post={post} />
+      </>}
+      <div className="sp-ap-actions">{children}</div>
+    </li>
+  );
+}
+
+function ApprovalsView({ posts, campaigns, onStatus, onOpen }) {
+  const cname = (p) => campaigns.find(c => String(c.id) === String(p.campaign_id))?.name;
+  const waiting = useMemo(() => posts.filter(p => p.status === 'draft').sort(byTime), [posts]);
+  const done = useMemo(() => posts.filter(p => DONE_GROUPS.some(([k]) => k === p.status)).sort(byTime), [posts]);
+  return (
+    <div className="sp-ap">
+      <section aria-labelledby="sp-ap-wait">
+        <h3 id="sp-ap-wait" className="sp-ap-h">מחכה לאישור <span className="sp-ap-n">({waiting.length})</span></h3>
+        {waiting.length === 0
+          ? <p className="hub-empty">אין טיוטות שמחכות. הכול עבר.</p>
+          : <ul className="sp-ap-list">
+              {waiting.map(p => (
+                <ApprovalCard key={p.id} post={p} campaignName={cname(p)} full>
+                  <button type="button" className="hub-act hub-act-main" onClick={() => onStatus(p, 'approved')}>אשר</button>
+                  <button type="button" className="hub-act" onClick={() => onStatus(p, 'skipped')}>דלג</button>
+                  <button type="button" className="hub-act" onClick={() => onOpen(p)}>ערוך</button>
+                </ApprovalCard>
+              ))}
+            </ul>}
+      </section>
+      <section aria-labelledby="sp-ap-done">
+        <h3 id="sp-ap-done" className="sp-ap-h">אושר <span className="sp-ap-n">({done.length})</span></h3>
+        {done.length === 0 && <p className="hub-empty">עוד לא אושר כלום החודש.</p>}
+        {DONE_GROUPS.map(([k, label]) => {
+          const list = done.filter(p => p.status === k);
+          if (!list.length) return null;
+          return (
+            <div key={k} className="sp-ap-group">
+              <h4 className="sp-ap-gh"><span className="sp-st" data-st={k}>{label}</span> <span className="sp-ap-n">{list.length}</span></h4>
+              <ul className="sp-ap-list">
+                {list.map(p => (
+                  <ApprovalCard key={p.id} post={p} campaignName={cname(p)}>
+                    <button type="button" className="hub-act" onClick={() => onOpen(p)}>פתח</button>
+                    {(k === 'approved' || k === 'scheduled') && (
+                      <button type="button" className="hub-act" onClick={() => onStatus(p, 'draft')}>חזרה לטיוטה</button>
+                    )}
+                  </ApprovalCard>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </section>
+    </div>
+  );
+}
+
 function Goals({ goals }) {
   if (!goals || typeof goals !== 'object') return null;
   const items = [];
@@ -339,7 +423,7 @@ function Goals({ goals }) {
 }
 
 // ─── main ───
-export default function SocialPlanTab({ toast }) {
+export default function SocialPlanTab({ toast, onDrafts }) {
   const [month, setMonth] = useState(defaultMonth);
   const [view, setView] = useState(() => (typeof localStorage !== 'undefined' && localStorage.getItem('sp-view')) || 'gantt');
   const [openId, setOpenId] = useState(null);
@@ -354,6 +438,12 @@ export default function SocialPlanTab({ toast }) {
   const counts = useMemo(() => posts.reduce((a, p) => { a[p.status] = (a[p.status] || 0) + 1; return a; }, {}), [posts]);
   const drafts = counts.draft || 0;
   const approved = counts.approved || 0;
+  const [autoFor, setAutoFor] = useState(null);
+  if (plan?.id && posts.length && autoFor !== plan.id) {
+    setAutoFor(plan.id);
+    if (drafts > 0) setView('approvals');
+  }
+  useEffect(() => { if (onDrafts && plan !== undefined) onDrafts(drafts); }, [drafts, plan, onDrafts]);
   const openPost = posts.find(p => p.id === openId) || null;
   const campaigns = Array.isArray(plan?.campaigns) ? plan.campaigns : [];
   const openCampaign = openPost?.campaign_id ? campaigns.find(c => String(c.id) === String(openPost.campaign_id)) : null;
@@ -379,6 +469,19 @@ export default function SocialPlanTab({ toast }) {
     if (error) { say('לא נשמר: ' + error.message, 'error'); return; }
     setPosts(ps => ps.map(x => (x.id === post.id ? data : x)));
     say(patch.status ? `סומן: ${STATUS_LABEL[patch.status]}` : 'הטקסט נשמר');
+  };
+
+  // one tap in the approvals list: move it at once, roll back if the server says no
+  const quickStatus = async (post, status) => {
+    setPosts(ps => ps.map(x => (x.id === post.id ? { ...x, status } : x)));
+    const { data, error } = await supabase.from('social_posts').update({ status }).eq('id', post.id).select().single();
+    if (error) {
+      setPosts(ps => ps.map(x => (x.id === post.id ? post : x)));
+      say('לא עודכן: ' + error.message, 'error');
+      return;
+    }
+    if (data) setPosts(ps => ps.map(x => (x.id === post.id ? data : x)));
+    say(`"${post.title || 'פרסום'}" סומן: ${STATUS_LABEL[status]}`);
   };
 
   const bulk = async (from, to) => {
@@ -446,14 +549,18 @@ export default function SocialPlanTab({ toast }) {
       {shabbatPosts.length > 0 && <p className="hub-err">{shabbatPosts.length} פרסומים נפלו על שבת. צריך להזיז או לדלג.</p>}
 
       <div className="admin-tabs sp-view" role="tablist" aria-label="תצוגה">
-        {[['gantt', 'גאנט'], ['list', 'רשימה לפי תאריך']].map(([k, l]) => (
-          <button key={k} type="button" role="tab" aria-selected={view === k} className="admin-tab" data-active={view === k} onClick={() => pickView(k)}>{l}</button>
+        {[['approvals', 'אישורים'], ['gantt', 'גאנט'], ['list', 'רשימה לפי תאריך']].map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={view === k} className="admin-tab" data-active={view === k} onClick={() => pickView(k)}>
+            {l}{k === 'approvals' && drafts > 0 && <span className="adm-count" aria-label={`${drafts} מחכים לאישור`}>{drafts}</span>}
+          </button>
         ))}
       </div>
 
-      {view === 'gantt'
-        ? <Gantt month={month} campaigns={campaigns} posts={posts} onOpen={(p) => setOpenId(p.id)} today={today} />
-        : <ListView posts={posts} onOpen={(p) => setOpenId(p.id)} />}
+      {view === 'approvals'
+        ? <ApprovalsView posts={posts} campaigns={campaigns} onStatus={quickStatus} onOpen={(p) => setOpenId(p.id)} />
+        : view === 'gantt'
+          ? <Gantt month={month} campaigns={campaigns} posts={posts} onOpen={(p) => setOpenId(p.id)} today={today} />
+          : <ListView posts={posts} onOpen={(p) => setOpenId(p.id)} />}
 
       <ul className="sp-legend" aria-label="מקרא">
         {['draft', 'approved', 'scheduled', 'published', 'reminded', 'failed', 'skipped'].map(s => (

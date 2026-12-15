@@ -1246,7 +1246,7 @@ const SECTIONS = [
   { id: 'clients', label: 'לקוחות' },
   { id: 'metrics', label: 'מדדים' },
   { id: 'social',  label: 'תוכנית חודשית', short: 'תוכנית' },
-  { id: 'leads',  label: 'לידים מהאתר' },
+  { id: 'leads',  label: 'לידים מהאתר', short: 'לידים' },
   { id: 'site',    label: 'האתר' },
 ];
 
@@ -1302,6 +1302,7 @@ export default function AdminPage() {
   const [toast, setToast] = useState(null);
   const [newLeads, setNewLeads] = useState(0);
   const [isAdmin, setIsAdmin] = useState(null);
+  const [socialDrafts, setSocialDrafts] = useState(0);
   const navigate = useNavigate();
 
   const section = SECTIONS.some(s => s.id === params.get('s')) ? params.get('s') : 'today';
@@ -1321,6 +1322,9 @@ export default function AdminPage() {
     let alive = true;
     supabase.from('leads').select('id', { count: 'exact', head: true }).eq('handled', false)
       .then(({ count, error }) => { if (alive && !error) setNewLeads(count || 0); });
+    // טיוטות בתוכנית החודשית שמחכות לאישור (הטבלה עוד לא קיימת → שקט)
+    supabase.from('social_posts').select('id', { count: 'exact', head: true }).eq('status', 'draft')
+      .then(({ count, error }) => { if (alive && !error) setSocialDrafts(count || 0); });
     return () => { alive = false; };
   }, [section, tab]);
 
@@ -1345,7 +1349,7 @@ export default function AdminPage() {
   if (section === 'today') body = <TodayView newLeads={newLeads} onGo={(s) => go(s)} />;
   if (section === 'clients') body = <ClientsView />;
   if (section === 'metrics') body = <MetricsTab />;
-  if (section === 'social') body = <SocialPlanTab toast={showToast} />;
+  if (section === 'social') body = <SocialPlanTab toast={showToast} onDrafts={setSocialDrafts} />;
   if (section === 'leads') {
     const t = LEADS_TABS.some(x => x.id === tab) ? tab : 'leads';
     const C = TAB_COMPONENTS[t];
@@ -1377,6 +1381,7 @@ export default function AdminPage() {
             <button key={s.id} className="adm-nav-item" aria-current={section === s.id ? 'page' : undefined} onClick={() => go(s.id)}>
               {s.label}
               {s.id === 'leads' && newLeads > 0 && <span className="adm-count">{newLeads}</span>}
+              {s.id === 'social' && socialDrafts > 0 && <span className="adm-count" aria-label={`${socialDrafts} מחכים לאישור`}>{socialDrafts}</span>}
             </button>
           ))}
         </nav>
@@ -1410,6 +1415,7 @@ export default function AdminPage() {
           <button key={s.id} aria-current={section === s.id ? 'page' : undefined} onClick={() => go(s.id)}>
             {s.short || s.label}
             {s.id === 'leads' && newLeads > 0 && <span className="adm-count">{newLeads}</span>}
+            {s.id === 'social' && socialDrafts > 0 && <span className="adm-count" aria-label={`${socialDrafts} מחכים לאישור`}>{socialDrafts}</span>}
           </button>
         ))}
       </nav>

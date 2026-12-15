@@ -1107,3 +1107,36 @@ button.hub-check:hover::after { opacity: 0.5; }
 .sp-confirm-body p { margin: 0 0 8px; color: var(--text-secondary); line-height: 1.55; }
 .sp-confirm-actions { display: flex; gap: 8px; margin-top: 16px; }
 .sp-confirm-actions .hub-act { min-height: 42px; padding: 0 16px; font-size: 0.9rem; }
+
+/* תוכנית חודשית: תצוגת אישורים (15.12.2026) */
+.sp-view .admin-tab { display: inline-flex; align-items: center; gap: 6px; }
+.sp-ap { display: grid; gap: 28px; margin-top: 8px; }
+.sp-ap-h { font-size: 1.02rem; font-weight: 700; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--ad-line-strong); }
+.sp-ap-n { font-family: var(--font-num); font-weight: 500; color: var(--text-muted); }
+.sp-ap-group + .sp-ap-group { margin-top: 18px; }
+.sp-ap-gh { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 0.85rem; }
+.sp-ap-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.sp-ap-card {
+  padding: 14px 0 14px; border-bottom: 1px solid var(--ad-line);
+  border-inline-start: 3px solid transparent; padding-inline-start: 12px;
+  display: grid; gap: 6px; min-width: 0;
+}
+.sp-ap-card[data-st="draft"] { border-inline-start: 3px dashed var(--ad-line-strong); }
+.sp-ap-card[data-st="approved"] { border-inline-start-color: var(--cat-client); }
+.sp-ap-card[data-st="scheduled"] { border-inline-start-color: var(--cat-lead); }
+.sp-ap-card[data-st="published"] { border-inline-start-color: var(--cat-client); }
+.sp-ap-card[data-st="reminded"] { border-inline-start-color: var(--cat-money); }
+.sp-ap-meta { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem; color: var(--text-secondary); }
+.sp-ap-when { color: var(--text-primary); font-weight: 600; }
+.sp-ap-card h4 { margin: 0; font-size: 0.98rem; font-weight: 700; }
+.sp-ap-body { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; font-size: 0.92rem; max-width: 68ch; }
+.sp-ap-why { margin: 0; font-size: 0.84rem; color: var(--text-secondary); }
+.sp-ap-why b { font-weight: 600; color: var(--text-primary); }
+.sp-ap-media { display: block; max-width: min(100%, 320px); max-height: 360px; object-fit: contain; border: 1px solid var(--ad-line); background: var(--ad-sunken); }
+.sp-ap-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.sp-ap-actions .hub-act { min-height: 40px; padding: 0 16px; }
+@media (min-width: 900px) {
+  .sp-ap-card { grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; }
+  .sp-ap-card > * { grid-column: 1; }
+  .sp-ap-card > .sp-ap-actions { grid-column: 2; grid-row: 1 / span 5; align-self: start; margin-top: 0; }
+}
