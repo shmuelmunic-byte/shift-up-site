@@ -1,0 +1,492 @@
+// לשונית "תוכנית חודשית": תוכנית סושיאל לחודש של Shift Up (15.12.2026)
+// מפרט: "צמיחה ותוכן/תוכניות_חודשיות/SPEC_תוכנית_חודשית.md" במרכז.
+// הכפתור רק יוצר בקשה (hub_actions kind='social_plan_build'). Claude במרכז בונה ודוחף ל-social_plans / social_posts.
+// מכאן: אישור / דילוג / עריכת טקסט / "אשר הכול" / "תזמן את מה שמוכן" = עדכון ישיר (RLS: hub admin בלבד).
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { supabase } from '../../lib/supabase';
+
+const BRAND = 'shiftup';
+const TZ = 'Asia/Jerusalem';
+const POLL_MS = 15000;
+
+const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+const WEEKDAY = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
+const WEEKDAY_LONG = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+
+const CHANNELS = [
+  { id: 'status', label: 'סטטוס' },
+  { id: 'instagram', label: 'אינסטגרם' },
+  { id: 'linkedin', label: 'לינקדאין' },
+  { id: 'group', label: 'קבוצה' },
+];
+const CHANNEL_LABEL = Object.fromEntries(CHANNELS.map(c => [c.id, c.label]));
+const FORMAT_LABEL = { post: 'פוסט', reel: 'ריל', story: 'סטורי', carousel: 'קרוסלה', status: 'סטטוס' };
+const STATUS_LABEL = {
+  draft: 'טיוטה', approved: 'אושר', scheduled: 'מתוזמן', published: 'פורסם',
+  reminded: 'נשלח אליך לפרסום', failed: 'נכשל', skipped: 'דולג',
+};
+const LOCKED = new Set(['scheduled', 'published', 'reminded']);
+
+const DEFAULT_STEPS = [
+  { key: 'profile', label: 'קורא את הפרופיל ואת המטרות', done: false },
+  { key: 'history', label: 'בודק מה עבד ומתי הקהל פעיל', done: false },
+  { key: 'campaigns', label: 'מתכנן קמפיינים ותאריכים', done: false },
+  { key: 'posts', label: 'כותב את כל הפרסומים', done: false },
+];
+const CAMPAIGN_FALLBACK = ['var(--cat-client)', 'var(--cat-lead)', 'var(--cat-internal)', 'var(--cat-money)'];
+
+// ─── dates (all by calendar day, no timezone drift) ───
+function todayIL() {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const [y, m, d] = p.split('-').map(Number);
+  return { y, m, d, iso: p };
+}
+const pad = (n) => String(n).padStart(2, '0');
+const monthKey = (y, m) => `${y}-${pad(m)}`;
+function defaultMonth() {
+  const t = todayIL();
+  if (t.d > 20) return t.m === 12 ? monthKey(t.y + 1, 1) : monthKey(t.y, t.m + 1);
+  return monthKey(t.y, t.m);
+}
+function shiftMonth(key, delta) {
+  const [y, m] = key.split('-').map(Number);
+  const i = y * 12 + (m - 1) + delta;
+  return monthKey(Math.floor(i / 12), (i % 12) + 1);
+}
+const monthName = (key) => { const [y, m] = key.split('-').map(Number); return `${MONTHS[m - 1]} ${y}`; };
+function monthDays(key) {
+  const [y, m] = key.split('-').map(Number);
+  const n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return Array.from({ length: n }, (_, i) => {
+    const d = i + 1;
+    const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    return { d, iso: `${key}-${pad(d)}`, wd, shabbat: wd === 6 };
+  });
+}
+function dayLabel(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return `יום ${WEEKDAY_LONG[wd]}, ${d}.${m}`;
+}
+const byTime = (a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99'));
+
+// ─── data ───
+function useSocialPlan(month) {
+  const [plan, setPlan] = useState(undefined); // undefined = loading, null = none
+  const [posts, setPosts] = useState([]);
+  const [err, setErr] = useState(null);
+
+  const load = useCallback(async () => {
+    const { data: p, error: e1 } = await supabase.from('social_plans').select('*').eq('brand', BRAND).eq('month', month).maybeSingle();
+    if (e1) {
+      const missing = e1.code === '42P01' || e1.code === 'PGRST205' || /does not exist|schema cache/i.test(e1.message || '');
+      setErr(missing ? 'הטבלאות של התוכנית עוד לא קיימות ב-Supabase (מיגרציה 20261215_social_plans).' : e1.message);
+      setPlan(null); return;
+    }
+    setErr(null);
+    setPlan(p || null);
+    if (!p) { setPosts([]); return; }
+    const { data: rows, error: e2 } = await supabase.from('social_posts').select('*').eq('plan_id', p.id).order('date').order('time');
+    if (e2) { setErr(e2.message); return; }
+    setPosts(rows || []);
+  }, [month]);
+
+  // month changed: reset during render (not in an effect), then fetch
+  const [shown, setShown] = useState(month);
+  if (shown !== month) { setShown(month); setPlan(undefined); setPosts([]); }
+  useEffect(() => { load(); }, [load]);
+
+  const building = plan && (plan.status === 'requested' || plan.status === 'building');
+  useEffect(() => {
+    if (!building) return undefined;
+    const t = setInterval(load, POLL_MS);
+    return () => clearInterval(t);
+  }, [building, load]);
+
+  return { plan, posts, setPosts, setPlan, err, reload: load };
+}
+
+// ─── confirm dialog (native <dialog>, Esc + focus return from the browser) ───
+function Confirm({ open, title, children, okLabel, onOk, onCancel }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog ref={ref} className="sp-confirm" aria-labelledby="sp-confirm-title" onClose={onCancel}>
+      <h1 id="sp-confirm-title">{title}</h1>
+      <div className="sp-confirm-body">{children}</div>
+      <div className="sp-confirm-actions">
+        <button type="button" className="hub-act hub-act-main" onClick={onOk}>{okLabel}</button>
+        <button type="button" className="hub-act" autoFocus onClick={onCancel}>ביטול</button>
+      </div>
+    </dialog>
+  );
+}
+
+// ─── post drawer ───
+function PostPanel({ post, campaign, onClose, onSave }) {
+  const ref = useRef(null);
+  const [body, setBody] = useState(post?.body || '');
+  const [busy, setBusy] = useState(false);
+  // another post (or fresh body from the server): reset the draft during render
+  const srcKey = `${post?.id || ''}|${post?.body || ''}`;
+  const [seen, setSeen] = useState(srcKey);
+  if (seen !== srcKey) { setSeen(srcKey); setBody(post?.body || ''); }
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (post && !d.open) d.showModal();
+    if (!post && d.open) d.close();
+  }, [post]);
+
+  const locked = post ? LOCKED.has(post.status) : true;
+  const dirty = post && body !== (post.body || '');
+  const act = async (patch) => {
+    setBusy(true);
+    const p = { ...patch };
+    if (dirty && !locked) p.body = body;
+    await onSave(post, p);
+    setBusy(false);
+  };
+  const isVideo = post?.media_url && /\.(mp4|webm|mov)(\?|$)/i.test(post.media_url);
+
+  return (
+    <dialog ref={ref} className="sp-panel" aria-labelledby="sp-panel-title" onClose={onClose}>
+      {post && <>
+        <div className="sp-panel-head">
+          <div>
+            <p className="sp-panel-kicker">{CHANNEL_LABEL[post.channel] || post.channel} · {FORMAT_LABEL[post.format] || post.format || 'פרסום'}</p>
+            <h1 id="sp-panel-title">{post.title || 'בלי כותרת'}</h1>
+          </div>
+          <button type="button" className="hub-close" aria-label="סגירה" onClick={onClose}>✕</button>
+        </div>
+        <div className="sp-panel-body">
+          <dl className="hub-details">
+            <div><dt>מתי</dt><dd>{dayLabel(post.date)}{post.time && <> · <bdi dir="ltr">{post.time}</bdi></>}</dd></div>
+            <div><dt>קמפיין</dt><dd>{campaign ? campaign.name : 'שוטף'}</dd></div>
+            <div><dt>סטטוס</dt><dd><span className="sp-st" data-st={post.status}>{STATUS_LABEL[post.status] || post.status}</span></dd></div>
+            {post.why && <div><dt>למה</dt><dd>{post.why}</dd></div>}
+            {post.error && <div><dt>שגיאה</dt><dd className="late">{post.error}</dd></div>}
+          </dl>
+
+          {post.media_url && (
+            <div className="sp-media">
+              {isVideo
+                ? <video src={post.media_url} controls preload="metadata" />
+                : <img src={post.media_url} alt={post.title || 'מדיה לפרסום'} loading="lazy" />}
+            </div>
+          )}
+          {!post.media_url && post.media_path && <p className="hub-folder">מדיה במרכז: <bdi dir="ltr">{post.media_path}</bdi></p>}
+
+          <label className="sp-label" htmlFor="sp-body">הטקסט לפרסום</label>
+          <textarea id="sp-body" className="sp-body" value={body} onChange={(e) => setBody(e.target.value)} readOnly={locked} rows={12} dir="auto" />
+          {locked && <p className="hub-readonly">{post.status === 'scheduled' ? 'מתוזמן. כדי לערוך, קודם "חזרה לטיוטה".' : 'כבר יצא, אי אפשר לערוך.'}</p>}
+
+          <div className="sp-panel-actions">
+            {!locked && dirty && <button type="button" className="hub-act" disabled={busy} onClick={() => act({})}>שמור טקסט</button>}
+            <button type="button" className="hub-act hub-act-main" disabled={busy || post.status === 'approved' || LOCKED.has(post.status)} onClick={() => act({ status: 'approved' })}>אשר</button>
+            <button type="button" className="hub-act" disabled={busy || post.status === 'skipped' || post.status === 'published' || post.status === 'reminded'} onClick={() => act({ status: 'skipped' })}>דלג</button>
+            <button type="button" className="hub-act" disabled={busy || post.status === 'draft' || post.status === 'published' || post.status === 'reminded'} onClick={() => act({ status: 'draft' })}>חזרה לטיוטה</button>
+          </div>
+        </div>
+      </>}
+    </dialog>
+  );
+}
+
+// ─── chip ───
+function Chip({ post, onOpen }) {
+  return (
+    <button type="button" className="sp-chip" data-st={post.status} onClick={() => onOpen(post)}
+      aria-label={`${CHANNEL_LABEL[post.channel]} ${post.time || ''} ${post.title || ''}, ${STATUS_LABEL[post.status] || post.status}`}>
+      <span className="sp-chip-time"><bdi dir="ltr">{post.time || '--:--'}</bdi></span>
+      <span className="sp-chip-title">{post.title || FORMAT_LABEL[post.format] || 'פרסום'}</span>
+    </button>
+  );
+}
+
+// ─── gantt ───
+function Gantt({ month, campaigns, posts, onOpen, today }) {
+  const days = useMemo(() => monthDays(month), [month]);
+  const scroller = useRef(null);
+  const cols = `var(--sp-label-w) repeat(${days.length}, var(--sp-day-w))`;
+  const cell = useMemo(() => {
+    const m = {};
+    for (const p of posts) (m[`${p.channel}|${p.date}`] ||= []).push(p);
+    Object.values(m).forEach(a => a.sort(byTime));
+    return m;
+  }, [posts]);
+
+  // open on today (RTL: scrollLeft runs from 0 at the right edge to negative values)
+  useEffect(() => {
+    const el = scroller.current;
+    const t = el?.querySelector('[data-today]');
+    if (!el || !t) return;
+    const max = el.scrollWidth - el.clientWidth;
+    const want = t.offsetLeft + t.offsetWidth / 2 - el.clientWidth / 2 - max;
+    el.scrollLeft = Math.max(-max, Math.min(0, want));
+  }, [month]);
+
+  const span = (c) => {
+    const s = days.findIndex(d => d.iso >= (c.start || ''));
+    let e = -1;
+    for (let i = days.length - 1; i >= 0; i--) if (days[i].iso <= (c.end || c.start || '')) { e = i; break; }
+    if (s < 0 || e < 0 || e < s) return null;
+    return `${s + 2} / ${e + 3}`;
+  };
+  const visibleCampaigns = campaigns.map((c, i) => ({ ...c, _span: span(c), _color: c.color || CAMPAIGN_FALLBACK[i % CAMPAIGN_FALLBACK.length] })).filter(c => c._span);
+
+  return (
+    <div className="sp-gantt" ref={scroller} role="region" aria-label={`גאנט ${monthName(month)}`} tabIndex={0}>
+      <div className="sp-g-grid" style={{ gridTemplateColumns: cols }}>
+        {/* day header */}
+        <div className="sp-g-label sp-g-head" style={{ gridRow: 1, gridColumn: 1 }} />
+        {days.map((d, i) => (
+          <div key={d.iso} className="sp-g-day sp-g-head" style={{ gridRow: 1, gridColumn: i + 2 }} data-shabbat={d.shabbat || undefined} data-today={d.iso === today || undefined}>
+            <span className="sp-g-wd">{WEEKDAY[d.wd]}</span>
+            <span className="sp-g-dn">{d.d}</span>
+            {d.shabbat && <span className="sp-g-sh">שבת</span>}
+          </div>
+        ))}
+
+        {/* campaigns */}
+        {visibleCampaigns.length > 0 && <>
+          <div className="sp-g-label sp-g-sec" style={{ gridColumn: 1, gridRow: `2 / span ${visibleCampaigns.length}` }}>קמפיינים</div>
+          {visibleCampaigns.map((c, i) => (
+            <div key={c.id || i} className="sp-g-bar" style={{ gridColumn: c._span, gridRow: i + 2, '--bar': c._color }} title={c.goal ? `${c.name}: ${c.goal}` : c.name}>
+              <span>{c.name}</span>
+            </div>
+          ))}
+        </>}
+
+        {/* shabbat shading behind everything below the header */}
+        {days.map((d, i) => d.shabbat && (
+          <div key={'sh' + d.iso} className="sp-g-shade" aria-hidden="true" style={{ gridColumn: `${i + 2} / ${i + 3}`, gridRow: `2 / span ${visibleCampaigns.length + CHANNELS.length}` }} />
+        ))}
+
+        {/* channels */}
+        {CHANNELS.map((ch, r) => {
+          const row = visibleCampaigns.length + 2 + r;
+          return [
+            <div key={ch.id} className="sp-g-label sp-g-ch" style={{ gridColumn: 1, gridRow: row }}>{ch.label}</div>,
+            ...days.map((d, i) => {
+              const list = cell[`${ch.id}|${d.iso}`];
+              return (
+                <div key={ch.id + d.iso} className="sp-g-cell" style={{ gridRow: row, gridColumn: i + 2 }} data-shabbat={d.shabbat || undefined}>
+                  {list?.map(p => <Chip key={p.id} post={p} onOpen={onOpen} />)}
+                </div>
+              );
+            }),
+          ];
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── list (phone-friendly alternative) ───
+function ListView({ posts, onOpen }) {
+  const groups = useMemo(() => {
+    const g = new Map();
+    [...posts].sort(byTime).forEach(p => { if (!g.has(p.date)) g.set(p.date, []); g.get(p.date).push(p); });
+    return [...g.entries()];
+  }, [posts]);
+  if (!groups.length) return <p className="hub-empty">אין פרסומים בתוכנית הזו.</p>;
+  return (
+    <div className="sp-list">
+      {groups.map(([date, list]) => (
+        <section key={date} className="sp-list-day">
+          <h3>{dayLabel(date)}</h3>
+          <ul className="hub-rows">
+            {list.map(p => (
+              <li key={p.id} className="hub-row">
+                <button type="button" className="sp-list-btn" onClick={() => onOpen(p)}>
+                  <span className="hub-time"><bdi dir="ltr">{p.time || '--:--'}</bdi></span>
+                  <span className="sp-list-ch">{CHANNEL_LABEL[p.channel] || p.channel}</span>
+                  <span className="main">{p.title || FORMAT_LABEL[p.format] || 'פרסום'}</span>
+                  <span className="sp-st" data-st={p.status}>{STATUS_LABEL[p.status] || p.status}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function Goals({ goals }) {
+  if (!goals || typeof goals !== 'object') return null;
+  const items = [];
+  if (goals.followers_from != null || goals.followers_to != null) {
+    items.push(['עוקבים', <><bdi>{goals.followers_from ?? '?'}</bdi> ← <bdi>{goals.followers_to ?? '?'}</bdi></>]);
+  }
+  if (goals.kpi) items.push(['מדד', goals.kpi]);
+  for (const [k, v] of Object.entries(goals)) {
+    if (['followers_from', 'followers_to', 'kpi'].includes(k) || v == null || typeof v === 'object') continue;
+    items.push([k, String(v)]);
+  }
+  if (!items.length) return null;
+  return (
+    <dl className="sp-goals">
+      {items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+    </dl>
+  );
+}
+
+// ─── main ───
+export default function SocialPlanTab({ toast }) {
+  const [month, setMonth] = useState(defaultMonth);
+  const [view, setView] = useState(() => (typeof localStorage !== 'undefined' && localStorage.getItem('sp-view')) || 'gantt');
+  const [openId, setOpenId] = useState(null);
+  const [confirm, setConfirm] = useState(null); // 'approve' | 'schedule'
+  const [busy, setBusy] = useState(false);
+  const { plan, posts, setPosts, setPlan, err, reload } = useSocialPlan(month);
+  const today = todayIL().iso;
+  const say = (m, t) => (toast ? toast(m, t) : undefined);
+
+  const pickView = (v) => { setView(v); try { localStorage.setItem('sp-view', v); } catch { /* private mode */ } };
+
+  const counts = useMemo(() => posts.reduce((a, p) => { a[p.status] = (a[p.status] || 0) + 1; return a; }, {}), [posts]);
+  const drafts = counts.draft || 0;
+  const approved = counts.approved || 0;
+  const openPost = posts.find(p => p.id === openId) || null;
+  const campaigns = Array.isArray(plan?.campaigns) ? plan.campaigns : [];
+  const openCampaign = openPost?.campaign_id ? campaigns.find(c => String(c.id) === String(openPost.campaign_id)) : null;
+
+  const requestBuild = async () => {
+    setBusy(true);
+    let p = plan;
+    if (!p) {
+      const { data, error } = await supabase.from('social_plans')
+        .insert({ brand: BRAND, month, status: 'requested', progress: [] }).select().single();
+      if (error) { setBusy(false); say('לא נוצרה בקשה: ' + error.message, 'error'); return; }
+      p = data;
+    }
+    const { error: e2 } = await supabase.from('hub_actions').insert({ kind: 'social_plan_build', target_id: p.id, payload: { brand: BRAND, month } });
+    setBusy(false);
+    if (e2) { say('הבקשה לא נשלחה למרכז: ' + e2.message, 'error'); return; }
+    setPlan(p);
+    say(`הבקשה לתוכנית ${monthName(month)} נשלחה`);
+  };
+
+  const savePost = async (post, patch) => {
+    const { data, error } = await supabase.from('social_posts').update(patch).eq('id', post.id).select().single();
+    if (error) { say('לא נשמר: ' + error.message, 'error'); return; }
+    setPosts(ps => ps.map(x => (x.id === post.id ? data : x)));
+    say(patch.status ? `סומן: ${STATUS_LABEL[patch.status]}` : 'הטקסט נשמר');
+  };
+
+  const bulk = async (from, to) => {
+    setBusy(true);
+    const { data, error } = await supabase.from('social_posts').update({ status: to }).eq('plan_id', plan.id).eq('status', from).select('id');
+    if (!error && to === 'approved') await supabase.from('social_plans').update({ status: 'approved' }).eq('id', plan.id);
+    setBusy(false); setConfirm(null);
+    if (error) { say('לא עודכן: ' + error.message, 'error'); return; }
+    say(`${data?.length || 0} פרסומים סומנו: ${STATUS_LABEL[to]}`);
+    reload();
+  };
+
+  const scheduled = posts.filter(p => p.status === 'approved');
+  const autoN = scheduled.filter(p => p.channel === 'instagram' || p.channel === 'linkedin').length;
+  const packN = scheduled.length - autoN;
+
+  let content;
+  if (err) content = <p className="hub-err">{err}</p>;
+  else if (plan === undefined) content = <div className="hub-skel" />;
+  else if (!plan) {
+    content = (
+      <div className="sp-empty">
+        <p>עוד אין תוכנית ל{monthName(month)}.</p>
+        <button type="button" className="hub-act hub-act-main sp-big" disabled={busy} onClick={requestBuild}>בנה תוכנית ל{monthName(month)}</button>
+      </div>
+    );
+  } else if (plan.status === 'requested' || plan.status === 'building') {
+    const steps = Array.isArray(plan.progress) && plan.progress.length ? plan.progress : DEFAULT_STEPS;
+    const cur = steps.findIndex(s => !s.done);
+    content = (
+      <div className="sp-progress">
+        <h2>בונה את התוכנית ל{monthName(month)}</h2>
+        <ol>
+          {steps.map((s, i) => (
+            <li key={s.key || i} data-state={s.done ? 'done' : i === cur && plan.status === 'building' ? 'now' : 'wait'}>
+              <span className="sp-step-mark" aria-hidden="true">{s.done ? '✓' : i + 1}</span>
+              <span>{s.label || s.step || DEFAULT_STEPS[i]?.label}</span>
+              <span className="sp-visually-hidden">{s.done ? ' (בוצע)' : i === cur && plan.status === 'building' ? ' (עכשיו)' : ' (ממתין)'}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="sp-progress-note" role="status">
+          {plan.status === 'requested'
+            ? 'הבקשה נשלחה. Claude בונה את התוכנית בסבב הבא במרכז, ואפשר לסגור את המסך. התוכנית תופיע כאן.'
+            : 'Claude באמצע הבנייה. המסך מתעדכן לבד.'}
+        </p>
+      </div>
+    );
+  } else {
+    const shabbatPosts = posts.filter(p => monthDays(month).find(d => d.iso === p.date)?.shabbat && p.status !== 'skipped');
+    content = <>
+      {plan.summary && <p className="sp-summary">{plan.summary}</p>}
+      <Goals goals={plan.goals} />
+
+      <div className="sp-bar">
+        <p className="sp-counts">
+          {posts.length} פרסומים · {Object.entries(STATUS_LABEL).filter(([k]) => counts[k]).map(([k, l]) => `${counts[k]} ${l}`).join(' · ')}
+        </p>
+        <div className="sp-bar-actions">
+          <button type="button" className="hub-act" disabled={busy || !drafts} onClick={() => setConfirm('approve')}>אשר הכול{drafts ? ` (${drafts})` : ''}</button>
+          <button type="button" className="hub-act hub-act-main" disabled={busy || !approved} onClick={() => setConfirm('schedule')}>תזמן את מה שמוכן{approved ? ` (${approved})` : ''}</button>
+        </div>
+      </div>
+
+      {shabbatPosts.length > 0 && <p className="hub-err">{shabbatPosts.length} פרסומים נפלו על שבת. צריך להזיז או לדלג.</p>}
+
+      <div className="admin-tabs sp-view" role="tablist" aria-label="תצוגה">
+        {[['gantt', 'גאנט'], ['list', 'רשימה לפי תאריך']].map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={view === k} className="admin-tab" data-active={view === k} onClick={() => pickView(k)}>{l}</button>
+        ))}
+      </div>
+
+      {view === 'gantt'
+        ? <Gantt month={month} campaigns={campaigns} posts={posts} onOpen={(p) => setOpenId(p.id)} today={today} />
+        : <ListView posts={posts} onOpen={(p) => setOpenId(p.id)} />}
+
+      <ul className="sp-legend" aria-label="מקרא">
+        {['draft', 'approved', 'scheduled', 'published', 'reminded', 'failed', 'skipped'].map(s => (
+          <li key={s}><span className="sp-chip sp-chip-key" data-st={s} aria-hidden="true" />{STATUS_LABEL[s]}</li>
+        ))}
+        <li><span className="sp-shade-key" aria-hidden="true" />שבת, לא מפרסמים</li>
+      </ul>
+    </>;
+  }
+
+  return (
+    <div className="sp">
+      <div className="sp-month" role="group" aria-label="חודש">
+        <button type="button" className="hub-act" onClick={() => setMonth(m => shiftMonth(m, -1))} aria-label="החודש הקודם">→</button>
+        <h2 aria-live="polite">{monthName(month)}</h2>
+        <button type="button" className="hub-act" onClick={() => setMonth(m => shiftMonth(m, 1))} aria-label="החודש הבא">←</button>
+        {plan && <span className="sp-plan-st">{{ requested: 'נשלחה בקשה', building: 'בבנייה', ready: 'מוכנה לאישור', approved: 'אושרה' }[plan.status]}</span>}
+      </div>
+
+      {content}
+
+      <PostPanel post={openPost} campaign={openCampaign} onClose={() => setOpenId(null)} onSave={savePost} />
+
+      <Confirm open={confirm === 'approve'} title={`לאשר ${drafts} טיוטות?`} okLabel={`אשר ${drafts}`}
+        onOk={() => bulk('draft', 'approved')} onCancel={() => setConfirm(null)}>
+        <p>כל הטיוטות ב{monthName(month)} יעברו ל"אושר". שום דבר לא מתפרסם עד "תזמן את מה שמוכן".</p>
+      </Confirm>
+      <Confirm open={confirm === 'schedule'} title={`לתזמן ${approved} פרסומים?`} okLabel={`תזמן ${approved}`}
+        onOk={() => bulk('approved', 'scheduled')} onCancel={() => setConfirm(null)}>
+        {autoN > 0 && <p><b>{autoN}</b> באינסטגרם ובלינקדאין יתפרסמו אוטומטית בשעה שלהם.</p>}
+        {packN > 0 && <p><b>{packN}</b> של סטטוס וקבוצה יגיעו אליך בשעה שלהם ל"הודעה לעצמי" בוואטסאפ, כחבילה מוכנה לפרסום.</p>}
+        <p>אחרי התזמון אי אפשר לערוך טקסט בלי להחזיר לטיוטה.</p>
+      </Confirm>
+    </div>
+  );
+}

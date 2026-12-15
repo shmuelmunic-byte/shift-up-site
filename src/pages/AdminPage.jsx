@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { TodayView, ClientsView, SyncBar, HebrewDates, HubProvider, HubSearch } from './admin/HubViews';
 import GroupsTab from './admin/GroupsTab';
 import MetricsTab from './admin/MetricsTab';
+import SocialPlanTab from './admin/SocialPlanTab';
 import './admin/admin.css';
 import { CATS, SEG_LABEL, Q } from '../lib/auditQuestions';
 
@@ -1244,6 +1245,7 @@ const SECTIONS = [
   { id: 'today',   label: 'היום' },
   { id: 'clients', label: 'לקוחות' },
   { id: 'metrics', label: 'מדדים' },
+  { id: 'social',  label: 'תוכנית חודשית', short: 'תוכנית' },
   { id: 'leads',  label: 'לידים מהאתר' },
   { id: 'site',    label: 'האתר' },
 ];
@@ -1343,6 +1345,7 @@ export default function AdminPage() {
   if (section === 'today') body = <TodayView newLeads={newLeads} onGo={(s) => go(s)} />;
   if (section === 'clients') body = <ClientsView />;
   if (section === 'metrics') body = <MetricsTab />;
+  if (section === 'social') body = <SocialPlanTab toast={showToast} />;
   if (section === 'leads') {
     const t = LEADS_TABS.some(x => x.id === tab) ? tab : 'leads';
     const C = TAB_COMPONENTS[t];
@@ -1399,13 +1402,13 @@ export default function AdminPage() {
           </div>
         </header>
 
-        <main className="adm-content">{isAdmin === null ? <div className="hub-skel" /> : body}</main>
+        <main className={`adm-content${section === 'social' ? ' adm-content-wide' : ''}`}>{isAdmin === null ? <div className="hub-skel" /> : body}</main>
       </div>
 
       <nav className="adm-bottom" aria-label="תפריט">
         {SECTIONS.map(s => (
           <button key={s.id} aria-current={section === s.id ? 'page' : undefined} onClick={() => go(s.id)}>
-            {s.label}
+            {s.short || s.label}
             {s.id === 'leads' && newLeads > 0 && <span className="adm-count">{newLeads}</span>}
           </button>
         ))}
