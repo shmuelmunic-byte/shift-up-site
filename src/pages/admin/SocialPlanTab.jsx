@@ -21,7 +21,7 @@ const CHANNELS = [
 ];
 const CHANNEL_LABEL = Object.fromEntries(CHANNELS.map(c => [c.id, c.label]));
 const FORMAT_LABEL = { post: 'פוסט', reel: 'ריל', story: 'סטורי', carousel: 'קרוסלה', status: 'סטטוס' };
-const fmtLabel = (p) => (p.channel === 'status' && p.format === 'story' ? 'סטטוס (תמונה/סרטון)' : FORMAT_LABEL[p.format] || p.format || 'פרסום');
+const fmtLabel = (p) => (p.channel === 'status' && p.format === 'story' ? 'תמונה/סרטון' : FORMAT_LABEL[p.format] || p.format || 'פרסום');
 const STATUS_LABEL = {
   draft: 'טיוטה', approved: 'אושר', scheduled: 'מתוזמן', published: 'פורסם',
   reminded: 'נשלח אליך לפרסום', failed: 'נכשל', skipped: 'דולג',
