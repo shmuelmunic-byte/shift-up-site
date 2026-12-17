@@ -292,8 +292,12 @@ function ActivityView({ cfg }) {
                         <textarea {...common} rows={4} value={vals[f.key] || ''} placeholder={f.placeholder}
                           className={msg ? 'is-err' : ''} onChange={(e) => setVals({ ...vals, [f.key]: e.target.value })} />
                       ) : f.type === 'image' ? (
-                        <input {...common} type="file" accept="image/jpeg,image/png,image/webp" className={`c-act__file${msg ? ' is-err' : ''}`}
-                          onChange={(e) => setFiles({ ...files, [f.key]: e.target.files?.[0] || null })} />
+                        <div className={`c-act__filebox${msg ? ' is-err' : ''}`}>
+                          <input {...common} type="file" accept="image/jpeg,image/png,image/webp" className="c-act__fileinput"
+                            onChange={(e) => setFiles({ ...files, [f.key]: e.target.files?.[0] || null })} />
+                          <label htmlFor={id} className="c-act__filebtn">{files[f.key] ? 'החלפת תמונה' : 'בחירת תמונה'}</label>
+                          <span className="c-act__filename" aria-live="polite">{files[f.key] ? files[f.key].name : 'לא נבחרה תמונה'}</span>
+                        </div>
                       ) : (
                         <input {...common} type={f.type === 'url' ? 'url' : 'text'} inputMode={f.type === 'url' ? 'url' : undefined}
                           value={vals[f.key] || ''} placeholder={f.placeholder} className={msg ? 'is-err' : ''}
@@ -339,7 +343,7 @@ function ActivityView({ cfg }) {
                     {consent.marketing && (
                       <div className="c-act__email">
                         <label htmlFor="ac-email">המייל שלך *</label>
-                        <input id="ac-email" type="email" inputMode="email" autoComplete="email" value={email}
+                        <input id="ac-email" type="email" aria-required="true" inputMode="email" autoComplete="email" value={email}
                           onChange={(e) => setEmail(e.target.value)} className={showErr(emailMsg) ? 'is-err' : ''}
                           style={{ direction: 'ltr', textAlign: 'right' }} placeholder="name@example.com"
                           aria-invalid={!!showErr(emailMsg)} aria-describedby={showErr(emailMsg) ? 'ac-email-e' : 'ac-email-h'} />
@@ -351,9 +355,9 @@ function ActivityView({ cfg }) {
                 </fieldset>
 
                 <button type="submit" disabled={status === 'sending'} className="c-btn c-btn--full">
-                  {status === 'sending' ? 'שולח…' : '[קופי] שלח השתתפות'}
+                  {status === 'sending' ? 'שולח…' : 'לשלוח ולקבל את 5 השאלות'}
                 </button>
-                <p className="c-form__fine">[קופי] הפרטים משמשים רק לפעילות הזו ולתיאום הפרס, ולא מועברים לאף אחד</p>
+                <p className="c-form__fine">הפרטים משמשים רק לפעילות הזו ולתיאום הפרס, ולא עוברים לאף אחד</p>
               </form>
             )}
           </div>

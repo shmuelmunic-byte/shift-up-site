@@ -11,9 +11,6 @@
 .c-act__email { margin-top: 12px; margin-inline-start: 28px; }
 .c-act__email > label { display: block; font-family: var(--c-ui); font-size: 15px; font-weight: 600; color: var(--c-ink2); margin-bottom: 7px; }
 .c-act__email input { width: 100%; }
-.c-act .c-field input[type="file"] { padding: 10px; background: #fff; border: 1.5px dashed var(--c-ink3); width: 100%; font-family: var(--c-ui); font-size: 15px; color: var(--c-ink2); }
-.c-act .c-field input[type="file"]::file-selector-button { margin-inline-end: 12px; padding: 8px 14px; border: 0; background: var(--c-ink2); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-.c-act .c-field input[type="file"].is-err { border-color: #B3261E; }
 .c-act__q li { align-items: flex-start; }
 .c-act__wa { width: auto; min-width: 220px; }
 .c-act__groupnote { margin-top: 16px; font-family: var(--c-ui); font-size: 15px; color: var(--c-dim); }
@@ -21,3 +18,10 @@
   .c-act__wa { width: 100%; }
   .c-act__email { margin-inline-start: 0; }
 }
+
+.c-act__filebox { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px; background: #fff; border: 1.5px dashed var(--c-ink3); }
+.c-act__filebox.is-err { border-color: #B3261E; }
+.c-act__fileinput { position: absolute; inset-inline-start: 0; top: 0; width: 1px; height: 1px; opacity: 0; }
+.c-act__filebtn { flex: none; padding: 9px 16px; background: var(--c-ink2); color: #fff; font-family: var(--c-ui); font-size: 15px; font-weight: 600; cursor: pointer; }
+.c-act__filebox:has(.c-act__fileinput:focus-visible) { outline: 3px solid #7B5CD6; outline-offset: 2px; }
+.c-act__filename { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--c-ui); font-size: 15px; color: var(--c-ink2); }
