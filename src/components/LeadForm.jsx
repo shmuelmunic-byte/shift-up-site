@@ -78,7 +78,10 @@ export default function LeadForm() {
 
     // best-effort save; lead is also captured via WhatsApp regardless of DB result
     try {
+      // מזהה נוצר כאן כדי שדף התודה יוכל לשמור על אותו ליד את השעה המועדפת לשיחה
+      const leadId = crypto.randomUUID();
       const { error } = await supabase.from('leads').insert({
+        id: leadId,
         name: form.name.trim(),
         phone: normalizePhone(form.phone),
         business: form.business.trim() || null,
@@ -88,6 +91,7 @@ export default function LeadForm() {
       if (error) throw error;
       // מעבר לעמוד תודה ייעודי (URL נפרד) - שם יורה אירוע ההמרה (Lead + generate_lead).
       // מדידה נקייה + מומנטום, במקום הודעה אינליין.
+      try { sessionStorage.setItem('su_lead_id', leadId); } catch { /* מצב פרטי */ }
       navigate('/thank-you');
     } catch (err) {
       // DB save failed (schema/RLS/offline) — don't lose the lead: push to WhatsApp prefilled

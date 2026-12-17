@@ -41,6 +41,22 @@ export default function ThankYouPage() {
     window.scrollTo(0, 0);
   }, []);
 
+  // השעה שנבחרה נשמרת על הליד עצמו (עמודה preferred_time), ובנוסף נפתח וואטסאפ כמו קודם
+  const saveTime = (x) => {
+    if (typeof window.gtag === 'function') window.gtag('event', 'thankyou_time', { time: x });
+    let id = null;
+    try { id = sessionStorage.getItem('su_lead_id'); } catch { /* מצב פרטי */ }
+    if (!id) return;
+    // keepalive: הלחיצה פותחת וואטסאפ, והבקשה צריכה לשרוד גם אם הדפדפן עוזב את הדף (אינסטגרם)
+    const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    fetch(`${window.location.origin}/sb/rest/v1/rpc/set_lead_preferred_time`, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', apikey: key, Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ p_id: id, p_time: x }),
+    }).catch((err) => console.error('[ThankYou] preferred time not saved:', err?.message));
+  };
+
   const t = TESTIMONIALS[1];
 
   return (
@@ -66,7 +82,7 @@ export default function ThankYouPage() {
           <div className="c-ty__times">
             {TIMES.map((x) => (
               <a key={x} href={waWith(`היי שמואל, השארתי פרטים באתר, הכי נוח לי שתתקשר ${x}`)} target="_blank" rel="noopener noreferrer"
-                onClick={() => { if (typeof window.gtag === 'function') window.gtag('event', 'thankyou_time', { time: x }); }}>
+                onClick={() => saveTime(x)}>
                 {x}
               </a>
             ))}

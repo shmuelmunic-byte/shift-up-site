@@ -1047,6 +1047,7 @@ function LeadsTab({ toast }) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
                     <span style={{ fontWeight: 800, fontSize: '1.02rem' }}>{l.name}</span>
                     {l.business && <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', background: 'var(--ad-surface-2)', borderRadius: 3, padding: '2px 10px' }}>{l.business}</span>}
+                    {l.preferred_time && <span title="השעה שבחר בדף התודה" style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-primary)', border: '1px solid var(--text-muted)', borderRadius: 3, padding: '2px 10px' }}>📞 להתקשר {l.preferred_time}</span>}
                   </div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{fmtDate(l.created_at)} · {l.source || 'form'}</div>
                   {l.message && <p style={{ marginTop: 10, fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{l.message}</p>}
