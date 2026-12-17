@@ -1,0 +1,85 @@
+# גיבוי לילי של מסד הנתונים (Supabase) + שחזור ניסיון אוטומטי.
+# הריפו ציבורי, לכן הגיבוי מוצפן (gpg) לפני שהוא נשמר כ-artifact.
+# דורש שני סודות ב-GitHub (Settings > Secrets and variables > Actions), ששמואל מזין בעצמו:
+#   SUPABASE_DB_URL      - מחרוזת החיבור (Session pooler) מ-Supabase > Connect
+#   BACKUP_PASSPHRASE    - סיסמה להצפנת הגיבוי (לשמור גם במנהל הסיסמאות, בלעדיה אין שחזור)
+# בלי הסודות הריצה מדלגת בשקט ולא נכשלת.
+name: db-backup
+
+on:
+  schedule:
+    - cron: '30 0 * * *'   # 02:30 שעון ישראל (חורף)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      restore-test:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: restore_test_only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check secrets
+        id: chk
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::warning::Backup secrets not set - skipping"; echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install pg_dump 17
+        if: steps.chk.outputs.skip != '1'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Dump public schema (schema + data)
+        if: steps.chk.outputs.skip != '1'
+        run: |
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" --schema=public --no-owner --no-privileges -Fc -f backup.dump
+          ls -la backup.dump
+
+      - name: Test restore into a throwaway database
+        if: steps.chk.outputs.skip != '1'
+        env:
+          PGPASSWORD: restore_test_only
+        run: |
+          R="postgresql://postgres@localhost:5432/postgres"
+          # Supabase roles that policies refer to, so the restore matches production
+          psql "$R" -q -c "create role anon; create role authenticated; create role service_role;" || true
+          psql "$R" -q -c "create schema if not exists extensions; create schema if not exists auth; create schema if not exists vault; create schema if not exists net;"
+          psql "$R" -q -c "create or replace function auth.uid() returns uuid language sql as 'select null::uuid'; create or replace function auth.jwt() returns jsonb language sql as 'select null::jsonb'; create or replace function auth.role() returns text language sql as 'select null::text';"
+          /usr/lib/postgresql/17/bin/pg_restore -d "$R" --no-owner --no-privileges backup.dump 2> restore.log || true
+          echo "--- restore warnings (first 20) ---"; head -20 restore.log
+          for t in leads subscribers audit_results; do
+            prod=$(psql "$DB_URL" -Atc "select count(*) from public.$t")
+            rest=$(psql "$R" -Atc "select count(*) from public.$t")
+            echo "$t: production=$prod restored=$rest"
+            if [ "$prod" != "$rest" ]; then echo "::error::Restore mismatch on $t"; exit 1; fi
+          done
+
+      - name: Encrypt
+        if: steps.chk.outputs.skip != '1'
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASSPHRASE" --symmetric --cipher-algo AES256 -o "backup-$(date -u +%F).dump.gpg" backup.dump
+          shred -u backup.dump
+
+      - name: Upload encrypted backup
+        if: steps.chk.outputs.skip != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: backup-*.dump.gpg
+          retention-days: 30

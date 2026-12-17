@@ -1,0 +1,32 @@
+# בדיקת זמינות כל שעה: האתר, דף האבחון, ו-Supabase.
+# כשבדיקה נכשלת, GitHub שולח מייל אוטומטי לבעל הריפו (התראה בלי שום מפתח).
+name: uptime
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Site pages respond
+        run: |
+          fail=0
+          for u in https://www.shiftup.marketing/ https://www.shiftup.marketing/audit https://www.shiftup.marketing/mail; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 --retry 2 --retry-delay 10 "$u")
+            echo "$u -> $code"
+            [ "$code" = "200" ] || fail=1
+          done
+          exit $fail
+      - name: Supabase reachable
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 --retry 2 --retry-delay 10 https://fsqstwlapiiqbnyjjzqx.supabase.co/auth/v1/health)
+          echo "supabase auth health -> $code"
+          # 401 = השרת חי ודורש מפתח, וזה תקין. 5xx או 000 = נפל.
+          case "$code" in 200|401) exit 0 ;; *) exit 1 ;; esac
