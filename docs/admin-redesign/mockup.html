@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>המרכז · הדמיה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F7F5F1; --surface:#FFFFFF; --sunken:#F1EEE8; --line:#E9E4DC; --line-2:#DDD6CB;
+  --ink:#1E1C19; --ink-2:#55504A; --ink-3:#8A847C;
+  --accent:#4F55D9; --accent-soft:#EEEFFC; --accent-ink:#3036B0;
+  --late:#D2493A; --late-soft:#FCEDEA;
+  --c-client:#14915F; --c-client-soft:#E5F5EC;
+  --c-lead:#2272C9;   --c-lead-soft:#E6F0FB;
+  --c-int:#7A52C7;    --c-int-soft:#F0EAFA;
+  --c-money:#B7791F;  --c-money-soft:#FBF1E1;
+  --c-wait:#7B8794;   --c-wait-soft:#EEF0F2;
+  --r:10px; --r-sm:7px;
+  --sh:0 1px 2px rgb(30 28 25/.05),0 2px 8px rgb(30 28 25/.04);
+  --sh-up:0 2px 4px rgb(30 28 25/.06),0 8px 24px rgb(30 28 25/.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Rubik,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+/* sidebar */
+.side{background:var(--surface);border-inline-end:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.me{display:flex;align-items:center;gap:10px;padding:6px 8px 18px}
+.me .av{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#4F55D9,#8B6CF0);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px}
+.me b{font-weight:600;font-size:14.5px;display:block;line-height:1.2}
+.me small{color:var(--ink-3);font-size:12px}
+.nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--ink-2);font-weight:500;width:100%;text-align:start}
+.nav:hover{background:var(--sunken);color:var(--ink)}
+.nav[aria-current]{background:var(--accent-soft);color:var(--accent-ink)}
+.nav .cnt{margin-inline-start:auto;font-size:12px;font-weight:600;background:var(--late);color:#fff;border-radius:99px;padding:0 7px;min-width:20px;text-align:center;line-height:19px}
+.nav .cnt.soft{background:var(--sunken);color:var(--ink-2)}
+.nav[aria-current] .cnt.soft{background:#fff}
+.side .sep{height:1px;background:var(--line);margin:10px 8px}
+.side .lbl{font-size:11.5px;color:var(--ink-3);padding:4px 10px;font-weight:500}
+.side .foot{margin-top:auto;display:flex;flex-direction:column;gap:2px}
+.sync{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-3);padding:8px 10px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--c-client);box-shadow:0 0 0 3px var(--c-client-soft)}
+
+/* main */
+.main{padding:22px 32px 48px;max-width:1240px;width:100%}
+.top{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.top h1{font-size:24px;font-weight:600;letter-spacing:-.01em}
+.top .date{color:var(--ink-3);font-size:13.5px}
+.search{margin-inline-start:auto;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:7px 12px;width:280px;color:var(--ink-3);box-shadow:var(--sh)}
+.search kbd{margin-inline-start:auto;font:500 11px Rubik;background:var(--sunken);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--ink-3)}
+
+/* focus card */
+.hero{display:grid;grid-template-columns:1fr 300px;gap:16px;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.one{padding:20px 22px;position:relative;overflow:hidden}
+.one::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--c-client)}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-3);font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;border-radius:99px;padding:1px 9px;line-height:20px}
+.pill.client{background:var(--c-client-soft);color:var(--c-client)}
+.pill.lead{background:var(--c-lead-soft);color:var(--c-lead)}
+.pill.int{background:var(--c-int-soft);color:var(--c-int)}
+.pill.money{background:var(--c-money-soft);color:var(--c-money)}
+.pill.wait{background:var(--c-wait-soft);color:var(--c-wait)}
+.pill.late{background:var(--late-soft);color:var(--late)}
+.one h2{font-size:21px;font-weight:600;margin:10px 0 4px;line-height:1.35;letter-spacing:-.01em}
+.one p{color:var(--ink-2)}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;border-radius:8px;padding:7px 14px;font-weight:500;font-size:14px;border:1px solid var(--line-2);background:var(--surface)}
+.btn:hover{background:var(--sunken)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 1px 2px rgb(79 85 217/.3)}
+.btn.wa{color:#128C4E}
+.btn svg{width:16px;height:16px}
+
+.prog{padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.ring{display:flex;align-items:center;gap:16px}
+.ring svg{width:76px;height:76px;stroke-width:8}
+.ring b{font-size:28px;font-weight:600;line-height:1}
+.ring span{display:block;color:var(--ink-3);font-size:13px;margin-top:4px}
+.week{display:flex;gap:4px;align-items:flex-end;height:34px}
+.week i{flex:1;background:var(--accent-soft);border-radius:3px}
+.week i.on{background:var(--accent)}
+.wkl{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3)}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.tile{padding:14px 16px;text-align:start;display:flex;flex-direction:column;gap:2px;transition:box-shadow .15s,transform .15s}
+.tile:hover{box-shadow:var(--sh-up);transform:translateY(-1px)}
+.tile .h{display:flex;align-items:center;gap:8px;color:var(--ink-2);font-weight:500;font-size:13.5px}
+.tile .ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center}
+.tile .ic svg{width:16px;height:16px}
+.tile .n{font-size:30px;font-weight:600;margin-top:6px;letter-spacing:-.02em}
+.tile .s{font-size:12.5px;color:var(--ink-3)}
+.tile.late .n{color:var(--late)}
+
+/* lists */
+.grid{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
+.sec-h{display:flex;align-items:center;gap:8px;padding:14px 18px 10px}
+.sec-h h3{font-size:15px;font-weight:600}
+.sec-h .c{font-size:12px;color:var(--ink-3);background:var(--sunken);border-radius:99px;padding:0 8px}
+.sec-h .x{margin-inline-start:auto;font-size:13px;color:var(--accent-ink);font-weight:500}
+.rows{list-style:none}
+.row{display:grid;grid-template-columns:20px 1fr auto;gap:12px;align-items:center;padding:11px 18px;border-top:1px solid var(--line)}
+.row:hover{background:#FBFAF8}
+.chk{width:18px;height:18px;border-radius:50%;border:1.6px solid var(--line-2)}
+.row:hover .chk{border-color:var(--accent)}
+.row .t{font-weight:500}
+.row .t .who{color:var(--ink-3);font-weight:400}
+.row .meta{display:flex;gap:6px;align-items:center;margin-top:3px;flex-wrap:wrap}
+.row .meta .m{font-size:12.5px;color:var(--ink-3)}
+.row .r{display:flex;gap:6px;align-items:center}
+.ibtn{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;color:var(--ink-3)}
+.ibtn:hover{background:var(--sunken);color:var(--ink)}
+.ibtn svg{width:16px;height:16px}
+.due{font-size:12.5px;font-weight:500;color:var(--ink-2)}
+.due.late{color:var(--late)}
+
+.cal li{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:10px 18px;border-top:1px solid var(--line);align-items:start}
+.cal .tm{font-weight:600;font-size:13.5px}
+.cal .tm small{display:block;color:var(--ink-3);font-weight:400;font-size:11.5px}
+.cal .ev{border-inline-start:3px solid var(--c-lead);padding-inline-start:10px}
+.cal .ev.client{border-color:var(--c-client)}
+.cal .ev b{font-weight:500;display:block}
+.cal .ev span{font-size:12.5px;color:var(--ink-3)}
+.done li{display:flex;gap:10px;align-items:center;padding:9px 18px;border-top:1px solid var(--line);color:var(--ink-2)}
+.done .ck{width:18px;height:18px;border-radius:50%;background:var(--c-client);display:grid;place-items:center;color:#fff}
+.done .ck svg{width:11px;height:11px;stroke-width:3}
+.done .tm{margin-inline-start:auto;font-size:12px;color:var(--ink-3)}
+.stack{display:flex;flex-direction:column;gap:16px}
+.folds{margin-top:16px}
+.fold{display:flex;align-items:center;gap:10px;padding:13px 18px;border-top:1px solid var(--line);font-weight:500}
+.fold:first-child{border-top:0}
+.fold .c{font-size:12px;color:var(--ink-3);background:var(--sunken);border-radius:99px;padding:0 8px}
+.fold .chev{margin-inline-start:auto;color:var(--ink-3)}
+.fold .amt{color:var(--c-money);font-weight:600;font-size:13.5px}
+
+.bottom{display:none}
+
+/* ─── phone ─── */
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .side{display:none}
+  .main{padding:14px 14px 96px}
+  .top{flex-wrap:wrap;gap:4px 10px;margin-bottom:14px}
+  .top h1{font-size:21px}
+  .search{order:3;width:100%;margin:6px 0 0}
+  .search kbd{display:none}
+  .hero{grid-template-columns:1fr}
+  .prog{display:none}
+  .one{padding:16px}
+  .one h2{font-size:18.5px}
+  .acts{display:grid;grid-template-columns:1fr 1fr}
+  .acts .btn{justify-content:center;padding:10px}
+  .tiles{grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+  .tile .n{font-size:26px}
+  .grid{grid-template-columns:1fr}
+  .row{padding:13px 14px}
+  .row .r .ibtn:not(.keep){display:none}
+  .bottom{display:flex;position:fixed;bottom:0;inset-inline:0;background:rgb(255 255 255/.96);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;backdrop-filter:blur(8px)}
+  .bottom button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--ink-3);padding:4px 8px;border-radius:8px;position:relative;min-width:56px}
+  .bottom button[aria-current]{color:var(--accent-ink)}
+  .bottom button[aria-current] svg{background:var(--accent-soft);border-radius:99px;padding:3px 14px;width:50px;height:26px}
+  .bottom .cnt{position:absolute;top:0;inset-inline-start:calc(50% + 8px);background:var(--late);color:#fff;font-size:10px;border-radius:99px;padding:0 5px;line-height:16px;font-weight:600}
+}
+.mob-prog{display:none;align-items:center;gap:10px;font-size:13px;color:var(--ink-2);margin:-4px 0 12px}
+.mob-prog .bar{flex:1;height:6px;background:var(--accent-soft);border-radius:99px;overflow:hidden}
+.mob-prog .bar i{display:block;height:100%;width:37%;background:var(--accent);border-radius:99px}
+@media (max-width:760px){.mob-prog{display:flex}}
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.5 5.2"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-snooze" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 7v5l2 1"/><path d="M16 16h5l-5 5h5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="side">
+    <div class="me"><div class="av">ש</div><div><b>המרכז</b><small>Shift Up</small></div></div>
+    <button class="nav" aria-current="page"><svg><use href="#i-home"/></svg>היום<span class="cnt soft num">5</span></button>
+    <button class="nav"><svg><use href="#i-users"/></svg>לקוחות<span class="cnt soft num">14</span></button>
+    <button class="nav"><svg><use href="#i-cal"/></svg>תוכנית חודשית<span class="cnt num">3</span></button>
+    <button class="nav"><svg><use href="#i-chart"/></svg>מדדים</button>
+    <button class="nav"><svg><use href="#i-inbox"/></svg>לידים מהאתר<span class="cnt num">2</span></button>
+    <div class="sep"></div>
+    <div class="lbl">ניהול</div>
+    <button class="nav"><svg><use href="#i-globe"/></svg>תוכן האתר</button>
+    <button class="nav"><svg><use href="#i-msg"/></svg>מפרסם קבוצות שירה</button>
+    <div class="foot">
+      <div class="sync"><span class="dot"></span>מסונכרן לפני 2 דק׳</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <h1>בוקר טוב, שמואל</h1>
+      <span class="date">יום ה׳ 17.12 · כ״ז בכסלו</span>
+      <div class="search"><svg><use href="#i-search"/></svg>חיפוש לקוח, משימה, טלפון<kbd>/</kbd></div>
+    </div>
+    <div class="mob-prog"><span class="num"><b>3</b> מתוך 8 היום</span><div class="bar"><i></i></div></div>
+
+    <div class="hero">
+      <section class="card one">
+        <div class="eyebrow"><span class="pill client">לקוח</span>הדבר האחד עכשיו</div>
+        <h2>לבדוק את הסרטונים החדשים של D&D מול השבוע שעבר</h2>
+        <p>דניאל · יעד היום, דדליין ראשון 20.12</p>
+        <div class="acts">
+          <button class="btn pri"><svg><use href="#i-check"/></svg>בוצע</button>
+          <button class="btn wa"><svg><use href="#i-msg"/></svg>וואטסאפ</button>
+          <button class="btn"><svg><use href="#i-users"/></svg>כרטיס לקוח</button>
+          <button class="btn"><svg><use href="#i-snooze"/></svg>דחה</button>
+        </div>
+      </section>
+      <section class="card prog">
+        <div class="ring">
+          <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="32" stroke="#EEEFFC"/><circle cx="40" cy="40" r="32" stroke="#4F55D9" stroke-dasharray="75 201" transform="rotate(-90 40 40)"/></svg>
+          <div><b class="num">3<span style="display:inline;font-size:16px;color:var(--ink-3)"> / 8</span></b><span>נסגרו היום</span></div>
+        </div>
+        <div class="week"><i class="on" style="height:60%"></i><i class="on" style="height:85%"></i><i class="on" style="height:45%"></i><i class="on" style="height:70%"></i><i class="on" style="height:35%"></i><i style="height:10%"></i></div>
+        <div class="wkl"><span>א׳</span><span>ב׳</span><span>ג׳</span><span>ד׳</span><span>ה׳</span><span>ו׳</span></div>
+      </section>
+    </div>
+
+    <div class="tiles">
+      <button class="card tile late"><div class="h"><span class="ic" style="background:var(--late-soft);color:var(--late)"><svg><use href="#i-alert"/></svg></span>עבר היעד</div><div class="n num">2</div><div class="s">אחד עבר דדליין</div></button>
+      <button class="card tile"><div class="h"><span class="ic" style="background:var(--accent-soft);color:var(--accent)"><svg><use href="#i-target"/></svg></span>לסיים היום</div><div class="n num">5</div><div class="s">ועוד שיחה ביומן</div></button>
+      <button class="card tile"><div class="h"><span class="ic" style="background:var(--c-lead-soft);color:var(--c-lead)"><svg><use href="#i-msg"/></svg></span>לענות</div><div class="n num">2</div><div class="s">הכי ותיקה לפני 3 שעות</div></button>
+      <button class="card tile"><div class="h"><span class="ic" style="background:var(--c-money-soft);color:var(--c-money)"><svg><use href="#i-coin"/></svg></span>כסף לגבות</div><div class="n num">₪4,200</div><div class="s">2 פתוחים</div></button>
+    </div>
+
+    <div class="grid">
+      <div>
+        <section class="card">
+          <div class="sec-h"><h3>עוד היום</h3><span class="c num">5</span><button class="x">הכל</button></div>
+          <ul class="rows">
+            <li class="row"><span class="chk"></span><div><div class="t">לענות למתי גינסברגר <span class="who">· ליד</span></div><div class="meta"><span class="pill lead">ליד</span><span class="m">כתב לפני 3 שעות</span></div></div><div class="r"><button class="ibtn keep"><svg><use href="#i-msg"/></svg></button><button class="ibtn"><svg><use href="#i-snooze"/></svg></button><button class="ibtn"><svg><use href="#i-more"/></svg></button></div></li>
+            <li class="row"><span class="chk"></span><div><div class="t">סטטוס שבועי לשירה <span class="who">· שירה בוטיק</span></div><div class="meta"><span class="pill client">לקוח</span><span class="due late">אתמול</span></div></div><div class="r"><button class="ibtn keep"><svg><use href="#i-msg"/></svg></button><button class="ibtn"><svg><use href="#i-snooze"/></svg></button><button class="ibtn"><svg><use href="#i-more"/></svg></button></div></li>
+            <li class="row"><span class="chk"></span><div><div class="t">פולואפ אחרי ההצעה <span class="who">· רבקה מורד</span></div><div class="meta"><span class="pill lead">ליד</span><span class="due">היום</span><span class="m">· הצעה נשלחה לפני 5 ימים</span></div></div><div class="r"><button class="ibtn keep"><svg><use href="#i-msg"/></svg></button><button class="ibtn"><svg><use href="#i-snooze"/></svg></button><button class="ibtn"><svg><use href="#i-more"/></svg></button></div></li>
+            <li class="row"><span class="chk"></span><div><div class="t">דרישת תשלום חודש שני <span class="who">· אליאב, מכינה צבאית</span></div><div class="meta"><span class="pill money">כסף</span><span class="due">היום</span></div></div><div class="r"><button class="ibtn keep"><svg><use href="#i-file"/></svg></button><button class="ibtn"><svg><use href="#i-snooze"/></svg></button><button class="ibtn"><svg><use href="#i-more"/></svg></button></div></li>
+            <li class="row"><span class="chk"></span><div><div class="t">לאשר את תוכנית התוכן של ינואר</div><div class="meta"><span class="pill int">Shift Up</span><span class="due">היום</span><span class="m">· 3 טיוטות מחכות</span></div></div><div class="r"><button class="ibtn keep"><svg><use href="#i-chev"/></svg></button><button class="ibtn"><svg><use href="#i-snooze"/></svg></button><button class="ibtn"><svg><use href="#i-more"/></svg></button></div></li>
+          </ul>
+        </section>
+
+        <section class="card folds">
+          <div class="fold"><span class="pill wait">⧗</span>מחכה לאחרים<span class="c num">4</span><svg class="chev"><use href="#i-chev"/></svg></div>
+          <div class="fold"><span class="pill lead">ליד</span>שותקים בלי צעד עם תאריך<span class="c num">3</span><svg class="chev"><use href="#i-chev"/></svg></div>
+          <div class="fold"><span class="pill money">כסף</span>כסף פתוח<span class="c num">2</span><span class="amt num">₪4,200</span><svg class="chev" style="margin-inline-start:12px"><use href="#i-chev"/></svg></div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="card cal">
+          <div class="sec-h"><h3>ביומן</h3><span class="c num">2</span><button class="x">השבוע</button></div>
+          <ul class="rows">
+            <li><div class="tm num">11:00<small>היום</small></div><div class="ev"><b>שיחת היכרות · בנימין חיון</b><span>סוכן נסיעות פרימיום · 30 דק׳</span></div></li>
+            <li><div class="tm num">10:30<small>א׳ 20.12</small></div><div class="ev client"><b>שיחה עם דניאל · D&D</b><span>סיכום חודש ראשון</span></div></li>
+          </ul>
+        </section>
+        <section class="card done">
+          <div class="sec-h"><h3>נסגר היום</h3><span class="c num">3</span></div>
+          <ul class="rows">
+            <li><span class="ck"><svg><use href="#i-check"/></svg></span>עדכון שבועי לדניאל<span class="tm num">10:40</span></li>
+            <li><span class="ck" style="background:var(--c-int)"><svg><use href="#i-check"/></svg></span>פוסט לינקדאין<span class="tm num">09:15</span></li>
+            <li><span class="ck"><svg><use href="#i-check"/></svg></span>בדיקת קמפיין אורות<span class="tm num">08:50</span></li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<nav class="bottom">
+  <button aria-current="page"><svg><use href="#i-home"/></svg>היום</button>
+  <button><svg><use href="#i-users"/></svg>לקוחות</button>
+  <button><svg><use href="#i-cal"/></svg>תוכנית<span class="cnt">3</span></button>
+  <button><svg><use href="#i-inbox"/></svg>לידים<span class="cnt">2</span></button>
+  <button><svg><use href="#i-more"/></svg>עוד</button>
+</nav>
+</body>
+</html>

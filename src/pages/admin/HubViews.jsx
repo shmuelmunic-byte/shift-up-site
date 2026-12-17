@@ -321,7 +321,7 @@ export function HubSearch({ onType }) {
   if (!hub) return null;
   return (
     <label className="adm-search">
-      <span>חיפוש</span>
+      <svg className="adm-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
       <input type="search" value={hub.search} placeholder="שם, טלפון, תחום" aria-label="חיפוש לקוח או ליד" autoComplete="off"
         onChange={(e) => { hub.setSearch(e.target.value); if (e.target.value) onType?.(); }} />
     </label>
@@ -824,12 +824,19 @@ function buildTiles(c, newLeads, activeCount, pipeCount) {
   ];
 }
 
+/* 17.12 redesign: a soft icon on the 4 big cards */
+const TILE_ICON = {
+  late: <><path d="M12 4 2.5 20h19z" /><path d="M12 10v4M12 17h.01" /></>,
+  today: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r=".6" /></>,
+  reply: <path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z" />,
+  money: <><ellipse cx="12" cy="7" rx="7" ry="3" /><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5" /></>,
+};
 function Tile({ t, i, onOpen }) {
   return (
     <li>
       <button type="button" className="hub-tile" data-tone={t.n ? t.tone || undefined : 'zero'} onClick={() => onOpen(t.key)}
         aria-label={`${t.label}: ${t.big || t.n}. ${t.sub}`} title={`${t.label} (מקש ${i + 1})`}>
-        <span className="hub-tile-label">{t.label}</span>
+        <span className="hub-tile-label">{TILE_ICON[t.key] && <span className="hub-tile-ic" aria-hidden="true"><svg viewBox="0 0 24 24">{TILE_ICON[t.key]}</svg></span>}{t.label}</span>
         <span className="hub-tile-n">{t.big || t.n}</span>
         <span className="hub-tile-sub">{t.sub}</span>
       </button>
@@ -928,10 +935,17 @@ export function TodayView({ newLeads = 0, onGo }) {
 
   return (
     <div className="h2">
-      <Progress c={c} />
+      <MobProgress c={c} />
       {c.failed.length ? <FailedNotice failed={c.failed} /> : null}
-      {closed ? <ClosedDay c={c} /> : <OneThing c={c} onCard={setOpenId} />}
+      <div className="h2-hero">
+        {closed ? <ClosedDay c={c} /> : <OneThing c={c} onCard={setOpenId} />}
+        <Progress c={c} />
+      </div>
+      <ul className="hub-tiles h2-tiles" aria-label="הכי דחוף">
+        {tiles.filter((t) => t.size === 'big').map((t) => <Tile key={t.key} t={t} i={tiles.indexOf(t)} onOpen={openQ} />)}
+      </ul>
       <div className="h2-grid">
+        <div className="h2-main">
         <section className="h2-todo" aria-labelledby="s-today">
           <h2 id="s-today">{items.length ? <>עוד היום <span className="n">{items.length}</span></> : 'עוד היום'}</h2>
           {ne && (
@@ -967,17 +981,12 @@ export function TodayView({ newLeads = 0, onGo }) {
           )}
         </section>
 
-        <DoneToday c={c} />
-
         <div className="h2-folds">
           {toApprove > 0 && (
             <Fold title="מחכה לאישור שלך" n={toApprove}>
               <Queue q="steps" c={c} />
             </Fold>
           )}
-          <Fold title="השבוע ביומן" n={weekCal} cat="client">
-            <Queue q="calls" c={c} />
-          </Fold>
           <Fold title="מחכה לאחרים" n={c.waiting.length + c.agents.length} cat="wait">
             <Group title="מחכה ללקוח או לליד" empty="אף אחד לא תקוע יותר מ-3 ימים">
               {c.waiting.map((t) => {
@@ -998,10 +1007,7 @@ export function TodayView({ newLeads = 0, onGo }) {
             <Queue q="money" c={c} />
           </Fold>
           {/* everything that was on the old home screen: the cards (each opens its queue), the goal and the week's numbers */}
-          <Fold title="כל התורים והמספרים" n={tiles.filter((t) => t.n).length}>
-            <ul className="hub-tiles" aria-label="הכי דחוף">
-              {tiles.filter((t) => t.size === 'big').map((t) => <Tile key={t.key} t={t} i={tiles.indexOf(t)} onOpen={openQ} />)}
-            </ul>
+          <Fold title="כל התורים והמספרים" n={tiles.filter((t) => t.n && t.size !== 'big').length}>
             <ul className="hub-tiles hub-tiles-small" aria-label="עוד">
               {tiles.filter((t) => t.size !== 'big').map((t) => <Tile key={t.key} t={t} i={tiles.indexOf(t)} onOpen={openQ} />)}
             </ul>
@@ -1012,22 +1018,31 @@ export function TodayView({ newLeads = 0, onGo }) {
             <p className="hub-keys">מקשים: <kbd>1</kbd>-<kbd>9</kbd> פותחים תור · <kbd>J</kbd> <kbd>K</kbd> לזוז · <kbd>X</kbd> בוצע · <kbd>D</kbd> דחה</p>
           </Fold>
         </div>
+        </div>
+        <div className="h2-side">
+          <CalCard c={c} n={weekCal} onOpen={openQ} />
+          <DoneToday c={c} />
+        </div>
       </div>
       {current && <ClientDrawer cl={current} c={c} onClose={() => setOpenId(null)} />}
     </div>
   );
 }
 
-/* quiet progress: a number, a bar where every closed piece has the color of its kind, and the week. No streaks */
+/* quiet progress: a ring with the number, a bar where every closed piece has the color of its kind, and the week. No streaks */
 function Progress({ c }) {
   const n = c.doneToday.length;
   const total = n + c.leftToday;
   const order = [...c.doneToday].reverse(); // in the order they were closed
+  const R = 32, L = 2 * Math.PI * R, part = total ? (n / total) * L : 0;
   return (
-    <div className="h2-prog">
-      <div className="h2-prog-n">
-        <b>{n}</b><span> מתוך {total} היום</span>
-        <span className="wk">השבוע: {c.weekDone} נסגרו</span>
+    <section className="h2-prog" aria-label="התקדמות היום">
+      <div className="h2-ring">
+        <svg viewBox="0 0 80 80" aria-hidden="true">
+          <circle cx="40" cy="40" r={R} className="bg" />
+          {part > 0 && <circle cx="40" cy="40" r={R} className="fg" strokeDasharray={`${part} ${L}`} transform="rotate(-90 40 40)" />}
+        </svg>
+        <div><b className="num">{n}<small> / {total}</small></b><span>נסגרו היום</span></div>
       </div>
       <div className="h2-bar" data-dense={total > 24 || undefined} role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={n}
         aria-label={`${n} מתוך ${total} נסגרו היום`}>
@@ -1037,7 +1052,50 @@ function Progress({ c }) {
         {CAT_KEYS.map((k) => <CatTag key={k} cat={k} />)}
         <span className="hub-wait">⧗ מחכה</span>
       </div>
+      <p className="h2-wk">השבוע: <b className="num">{c.weekDone}</b> נסגרו</p>
+    </section>
+  );
+}
+
+/* phone: one line instead of the ring card */
+function MobProgress({ c }) {
+  const n = c.doneToday.length;
+  const total = n + c.leftToday;
+  return (
+    <div className="h2-mobprog" aria-hidden="true">
+      <span className="num"><b>{n}</b> מתוך {total} היום</span>
+      <span className="bar"><i style={{ width: `${total ? Math.round((n / total) * 100) : 0}%` }} /></span>
     </div>
+  );
+}
+
+/* side column: today's calls and the week's, the time on the side, a stripe in the kind's color */
+function CalCard({ c, n, onOpen }) {
+  const list = [...c.calls, ...c.upcoming].slice(0, 5);
+  return (
+    <section className="h2-cal" aria-labelledby="s-cal">
+      <div className="h2-sec-h">
+        <h2 id="s-cal">ביומן</h2><span className="n">{n}</span>
+        {n > 0 && <button type="button" className="h2-x" onClick={() => onOpen('calls')}>השבוע</button>}
+      </div>
+      {list.length ? (
+        <ul className="h2-cal-list">
+          {list.map((e) => {
+            const day = e.starts_at ? isoDay(new Date(e.starts_at)) : c.today;
+            return (
+              <li key={e.id}>
+                <span className="tm num">{hasTime(e) ? fmtTime(e.starts_at) : '—'}<small>{fmtStep(day, c.today)}</small></span>
+                <span className="ev" data-c={e.client_id ? c.catFor(e.client_id) : 'lead'}>
+                  <b>{clean(e.title)}</b>
+                  {c.clientName(e.client_id) && <span>{c.clientName(e.client_id)}</span>}
+                </span>
+                {e.prep_pdf && <PrepButton path={e.prep_pdf} />}
+              </li>
+            );
+          })}
+        </ul>
+      ) : <p className="hub-empty">יומן פנוי השבוע</p>}
+    </section>
   );
 }
 
