@@ -1022,45 +1022,45 @@ function LeadsTab({ toast }) {
   const unhandled = leads.filter(l => !l.handled).length;
 
   return (
-    <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
-        <span style={{ fontWeight: 800, fontSize: '1.05rem' }}>{leads.length} לידים</span>
+    <div className="ld">
+      <div className="ld-top">
+        <span className="ld-count">{leads.length} לידים</span>
         {unhandled > 0 && (
-          <span style={{ background: 'var(--ad-brand-soft)', color: 'var(--brand-prime)', border: '1px solid var(--ad-brand-line)', borderRadius: 3, padding: '3px 12px', fontSize: '0.78rem', fontWeight: 700 }}>
+          <span className="ld-new">
             {unhandled} חדשים
           </span>
         )}
         <div style={{ flex: 1 }} />
-        <button style={S.btn('ghost')} onClick={load}>רענן</button>
+        <button className="ld-btn" style={S.btn('ghost')} onClick={load}>רענן</button>
       </div>
 
       {leads.length === 0 ? (
-        <div style={{ ...S.card, padding: 32, textAlign: 'center', color: 'var(--text-muted)' }}>
+        <div className="ld-empty">
           עוד אין לידים. כשמישהו ימלא את הטופס באתר — הוא יופיע כאן.
         </div>
       ) : (
-        <div style={{ display: 'grid', gap: 12 }}>
+        <div className="ld-list">
           {leads.map(l => (
-            <div key={l.id} className="admin-card" style={{ ...S.card, padding: 18, opacity: l.handled ? 0.6 : 1, borderColor: l.handled ? undefined : 'var(--ad-brand-line)' }}>
+            <div key={l.id} className="admin-card ld-card" data-handled={l.handled ? '' : undefined}>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 200 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-                    <span style={{ fontWeight: 800, fontSize: '1.02rem' }}>{l.name}</span>
-                    {l.business && <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', background: 'var(--ad-surface-2)', borderRadius: 3, padding: '2px 10px' }}>{l.business}</span>}
+                    <span className="ld-name">{l.name}</span>
+                    {l.business && <span className="ld-biz">{l.business}</span>}
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{fmtDate(l.created_at)} · {l.source || 'form'}</div>
-                  {l.message && <p style={{ marginTop: 10, fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{l.message}</p>}
+                  <div className="ld-meta">{fmtDate(l.created_at)} · {l.source || 'form'}</div>
+                  {l.message && <p className="ld-msg">{l.message}</p>}
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'stretch' }}>
                   <div style={{ display: 'flex', gap: 8 }}>
-                    <a href={waFromPhone(l.phone)} target="_blank" rel="noopener noreferrer" style={{ ...S.btn('primary'), textDecoration: 'none', fontSize: '0.8rem' }} dir="ltr">{l.phone}</a>
+                    <a href={waFromPhone(l.phone)} target="_blank" rel="noopener noreferrer" className="ld-btn ld-wa" style={{ ...S.btn('primary'), textDecoration: 'none', fontSize: '0.8rem' }} dir="ltr">{l.phone}</a>
                   </div>
                   <div style={{ display: 'flex', gap: 8 }}>
-                    <button style={{ ...S.btn(l.handled ? 'ghost' : 'ghost'), flex: 1, fontSize: '0.78rem' }} onClick={() => toggleHandled(l)}>
+                    <button className="ld-btn" style={{ ...S.btn(l.handled ? 'ghost' : 'ghost'), flex: 1, fontSize: '0.78rem' }} onClick={() => toggleHandled(l)}>
                       {l.handled ? '↩︎ החזר לחדשים' : <><IconCheck size={13} /> טופל</>}
                     </button>
-                    <button style={S.btn('danger')} onClick={() => remove(l.id)} aria-label="מחק"><IconTrash size={14} /></button>
+                    <button className="ld-btn" style={S.btn('danger')} onClick={() => remove(l.id)} aria-label="מחק"><IconTrash size={14} /></button>
                   </div>
                 </div>
               </div>
@@ -1079,8 +1079,8 @@ function LeadsTab({ toast }) {
 
 function StatBox({ value, label, color }) {
   return (
-    <div style={{ ...S.card, flex: '1 1 150px', padding: '16px 18px', textAlign: 'center' }}>
-      <div style={{ fontSize: '1.9rem', fontWeight: 900, color: color || 'var(--brand-prime)', lineHeight: 1.1 }}>{value}</div>
+    <div className="as-stat" style={{ ...S.card, flex: '1 1 150px', padding: '16px 18px', textAlign: 'center' }}>
+      <div className="as-stat-v" style={{ fontSize: '1.9rem', fontWeight: 900, color: color || 'var(--brand-prime)', lineHeight: 1.1 }}>{value}</div>
       <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 4, fontWeight: 600 }}>{label}</div>
     </div>
   );
@@ -1173,7 +1173,7 @@ function AuditStatsTab({ toast }) {
   const colorFor = (p) => (p >= 67 ? 'var(--brand-prime)' : p >= 34 ? 'var(--ad-warn)' : 'var(--ad-danger)');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <div className="as" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.7 }}>
         🔒 נתונים <strong style={{ color: 'var(--text-secondary)' }}>אנונימיים לחלוטין</strong> — בלי שם, טלפון או מייל, ובלי קשר לטבלת הלידים.
       </div>
@@ -1187,23 +1187,23 @@ function AuditStatsTab({ toast }) {
       </div>
 
       {/* התפלגות ציונים */}
-      <div style={{ ...S.card, padding: 20 }}>
-        <div style={{ fontWeight: 800, marginBottom: 14 }}>התפלגות ציונים</div>
+      <div className="as-card" style={{ ...S.card, padding: 20 }}>
+        <div className="as-h" style={{ fontWeight: 800, marginBottom: 14 }}>התפלגות ציונים</div>
         <Bar label="70-100 · בסיס בריא" pct={Math.round((buckets.high / n) * 100)} count={buckets.high} color="var(--brand-prime)" />
         <Bar label="45-69 · דולף בנקודות" pct={Math.round((buckets.mid / n) * 100)} count={buckets.mid} color="var(--ad-warn)" />
         <Bar label="0-44 · דולף חזק" pct={Math.round((buckets.low / n) * 100)} count={buckets.low} color="var(--ad-danger)" />
       </div>
 
       {/* איפה רוב האנשים חלשים */}
-      <div style={{ ...S.card, padding: 20 }}>
-        <div style={{ fontWeight: 800, marginBottom: 4 }}>ממוצע לפי תחום</div>
+      <div className="as-card" style={{ ...S.card, padding: 20 }}>
+        <div className="as-h" style={{ fontWeight: 800, marginBottom: 4 }}>ממוצע לפי תחום</div>
         <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 14 }}>מהחלש לחזק — כאן רוב השוק דולף</div>
         {catAvg.map(({ c, avg: a }) => <Bar key={c} label={CATS[c]} pct={a} color={colorFor(a)} />)}
       </div>
 
       {/* דליפות נפוצות */}
-      <div style={{ ...S.card, padding: 20 }}>
-        <div style={{ fontWeight: 800, marginBottom: 14 }}>הדליפות הנפוצות ביותר</div>
+      <div className="as-card" style={{ ...S.card, padding: 20 }}>
+        <div className="as-h" style={{ fontWeight: 800, marginBottom: 14 }}>הדליפות הנפוצות ביותר</div>
         {topLeaks.length === 0 ? (
           <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>אין דליפות שנרשמו עדיין.</div>
         ) : topLeaks.map(([title, count]) => (
@@ -1212,16 +1212,16 @@ function AuditStatsTab({ toast }) {
       </div>
 
       {/* פילוח לפי השקעה */}
-      <div style={{ ...S.card, padding: 20 }}>
-        <div style={{ fontWeight: 800, marginBottom: 14 }}>מה הם משקיעים היום</div>
+      <div className="as-card" style={{ ...S.card, padding: 20 }}>
+        <div className="as-h" style={{ fontWeight: 800, marginBottom: 14 }}>מה הם משקיעים היום</div>
         {Object.entries(segCount).sort((a, b) => b[1] - a[1]).map(([seg, count]) => (
           <Bar key={seg} label={SEG_LABEL[seg] || seg} pct={Math.round((count / n) * 100)} count={count} color="var(--ad-accent)" />
         ))}
       </div>
 
       {/* התפלגות תשובות לכל שאלה */}
-      <div style={{ ...S.card, padding: 20 }}>
-        <div style={{ fontWeight: 800, marginBottom: 4 }}>מה אנשים עונים — לפי שאלה</div>
+      <div className="as-card" style={{ ...S.card, padding: 20 }}>
+        <div className="as-h" style={{ fontWeight: 800, marginBottom: 4 }}>מה אנשים עונים — לפי שאלה</div>
         <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 18 }}>ירוק = תשובה חזקה · אדום = תשובה חלשה</div>
         {answerDist.map(({ q, i, counts, answered }) => (
           <div key={i} style={{ marginBottom: 22, paddingBottom: 18, borderBottom: '1px solid var(--ad-line)' }}>

@@ -1688,3 +1688,110 @@ button.hub-check:hover::after { opacity: 0.5; }
 }
 .sp-summary:not(:has(+ .sp-goals)) { border-bottom: 1px solid var(--ad-line); border-radius: 12px; padding-bottom: 16px; margin-bottom: 14px; }
 .sp-summary:not(:has(+ .sp-goals)) { clip-path: none; }
+
+/* ═══ 17.12 redesign, stage 5: metrics (?s=metrics) and website leads (?s=leads), same language as stages 2-4.
+   Metrics: every block a white card; the goal is money (orange), funnel and months are leads (blue),
+   the biggest leak and idle days are late (red), never color alone (pill + label). MetricsTab.jsx only moved
+   its inline styles here (.mt-*). Leads: blue lead cards, handled = faded + dashed, pills. Logic untouched. ═══ */
+
+/* shared pill, colored by kind */
+.admin-scope .mt-pill { --c: var(--cat-wait); display: inline-block; border-radius: 99px; padding: 0 10px; line-height: 22px; font-size: 0.78rem; font-weight: 500; white-space: nowrap; color: color-mix(in srgb, var(--c) 80%, #000); background: color-mix(in srgb, var(--c) 12%, #fff); }
+.admin-scope .mt-pill[data-k="lead"]   { --c: var(--cat-lead); }
+.admin-scope .mt-pill[data-k="client"] { --c: var(--cat-client); }
+.admin-scope .mt-pill[data-k="money"]  { --c: var(--cat-money); }
+.admin-scope .mt-pill[data-k="late"]   { --c: var(--ad-danger); color: var(--ad-danger); background: var(--ad-danger-bg); font-weight: 600; }
+
+/* ── metrics ── */
+.mt { max-width: 900px; display: grid; gap: 14px; }
+.mt-stamp { margin: 0; color: var(--text-muted); font-size: 0.82rem; }
+.mt-muted { color: var(--text-muted); }
+.mt-err { color: var(--ad-danger); background: var(--ad-danger-bg); border-radius: 10px; padding: 10px 14px; margin: 0; }
+.mt-card { position: relative; overflow: hidden; background: var(--ad-surface); border: 1px solid var(--ad-line); border-radius: 12px; box-shadow: var(--ad-sh); padding: 16px 20px; }
+.mt-card.mt-flush { padding: 16px 0 6px; }
+.mt-card.mt-flush > .mt-h, .mt-card.mt-flush > .mt-empty { padding-inline: 20px; }
+.mt-h { margin: 0 0 12px; font-family: var(--font-head); font-weight: 600; font-size: 1.05rem; letter-spacing: -0.01em; color: var(--text-primary); }
+.mt-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.mt-head .mt-h { margin: 0; }
+.mt-empty { margin: 0 0 10px; color: var(--text-muted); }
+
+/* goal: money */
+.mt-goal { --c: var(--cat-money); padding-inline-start: 24px; }
+.mt-goal::before { content: ''; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+.mt-goal-num { margin: 0 0 10px; font-family: var(--font-num); font-size: clamp(1.7rem, 5vw, 2.2rem); font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.mt-goal-of { font-size: 0.95rem; font-weight: 400; color: var(--text-muted); letter-spacing: 0; }
+.mt-goal-track { height: 10px; border-radius: 99px; background: var(--cat-money-soft); overflow: hidden; margin-bottom: 12px; }
+.mt-goal-fill { height: 100%; border-radius: 99px; background: var(--c); }
+.mt-goal-gap { margin: 0; line-height: 1.7; color: var(--text-secondary); }
+.mt-goal-gap b { color: var(--text-primary); font-weight: 600; }
+
+/* bars: leads blue, the leak red */
+.mt-bar { --c: var(--cat-lead); margin: 8px 0; }
+.mt-bar-row { display: grid; grid-template-columns: 64px 1fr 84px; align-items: center; gap: 10px; }
+.mt-bar-l { font-size: 0.88rem; color: var(--text-secondary); }
+.mt-bar-track { height: 12px; border-radius: 99px; background: var(--cat-lead-soft); overflow: hidden; }
+.mt-bar-fill { height: 100%; border-radius: 99px; background: var(--c); }
+.mt-bar-v { min-width: 64px; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.mt-bar-v b { font-weight: 600; }
+.mt-bar-sub { color: var(--text-muted); font-size: 0.8rem; padding-inline-start: 74px; margin-top: 2px; }
+.mt-bar[data-leak] { --c: var(--ad-danger); }
+.mt-bar[data-leak] .mt-bar-track { background: var(--ad-danger-bg); }
+.mt-bar[data-leak] .mt-bar-l { color: var(--ad-danger); font-weight: 600; }
+.mt-leak { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--ad-line); line-height: 1.8; color: var(--text-secondary); font-size: 0.9rem; }
+.mt-leak b { color: var(--text-primary); font-weight: 600; }
+.mt-months .mt-bar { margin: 10px 0; }
+
+/* range switch: pills like the other filters */
+.admin-scope .mt-range { display: flex; gap: 6px; }
+.admin-scope .mt-range .admin-tab { min-height: 32px; padding: 3px 13px; border-radius: 99px; border: 1px solid transparent; background: var(--ad-sunken); color: var(--text-secondary); font-weight: 500; box-shadow: none; }
+.admin-scope .mt-range .admin-tab:hover { background: var(--ad-line); color: var(--text-primary); }
+.admin-scope .mt-range .admin-tab[data-active="true"] { background: var(--ad-brand-soft); color: var(--ad-accent-ink); border-color: color-mix(in srgb, var(--ad-accent) 35%, transparent); }
+
+/* tables inside a card */
+.mt-scroll { overflow-x: auto; }
+.mt-table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.mt-table th { text-align: right; font-weight: 500; font-size: 0.78rem; color: var(--text-muted); background: var(--ad-hover); padding: 8px 12px; border-block: 1px solid var(--ad-line); white-space: nowrap; }
+.mt-table td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--ad-line); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mt-table :is(th, td):first-child { padding-inline-start: 20px; }
+.mt-table :is(th, td):last-child { padding-inline-end: 20px; }
+.mt-table tbody tr:last-child td { border-bottom: 0; }
+.mt-table tbody tr:hover td { background: var(--ad-hover); }
+.mt-won { font-weight: 600; color: var(--cat-client); }
+
+/* data quality: muted pills, a number per check */
+.mt-dq-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.mt-dq-list li { display: inline-flex; align-items: baseline; gap: 8px; background: var(--ad-sunken); border-radius: 99px; padding: 3px 12px; font-size: 0.82rem; color: var(--text-secondary); }
+.mt-dq-list b { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 560px) {
+  .mt-card { padding: 14px 16px; }
+  .mt-card.mt-flush > .mt-h, .mt-card.mt-flush > .mt-empty { padding-inline: 16px; }
+  .mt-table :is(th, td):first-child { padding-inline-start: 16px; }
+  .mt-bar-row { grid-template-columns: 48px 1fr 66px; gap: 8px; }
+  .mt-bar-sub { padding-inline-start: 56px; }
+  .mt-bar-v { min-width: 0; }
+}
+
+/* ── website leads ── */
+.ld-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.ld-count { font-family: var(--font-head); font-weight: 600; font-size: 1.15rem; letter-spacing: -0.01em; }
+.ld-new { --c: var(--cat-lead); border-radius: 99px; padding: 0 11px; line-height: 24px; font-size: 0.8rem; font-weight: 600; color: #fff; background: var(--c); }
+.admin-scope .ld .ld-btn { border-radius: 99px !important; min-height: 36px; font-weight: 500 !important; }
+.admin-scope .ld .ld-wa { background: var(--cat-client) !important; padding-inline: 14px !important; }
+.ld-empty { background: var(--ad-surface); border: 1px dashed var(--ad-line-strong); border-radius: 12px; padding: 32px; text-align: center; color: var(--text-muted); }
+.ld-list { display: grid; gap: 10px; }
+.ld-card { --c: var(--cat-lead); position: relative; overflow: hidden; background: var(--ad-surface); border: 1px solid var(--ad-line); border-radius: 12px; box-shadow: var(--ad-sh); padding: 16px 18px; padding-inline-start: 22px; transition: box-shadow .12s; }
+.ld-card::before { content: ''; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+.ld-card:hover { box-shadow: var(--ad-sh-up); }
+.ld-card[data-handled] { --c: var(--cat-wait); opacity: 0.62; box-shadow: none; background: var(--ad-hover); }
+.ld-card[data-handled]::before { background: repeating-linear-gradient(to bottom, var(--cat-wait) 0 6px, transparent 6px 10px); }
+.ld-name { font-family: var(--font-head); font-weight: 600; font-size: 1.05rem; }
+.ld-biz { --c: var(--cat-lead); border-radius: 99px; padding: 0 10px; line-height: 22px; font-size: 0.76rem; font-weight: 500; color: color-mix(in srgb, var(--c) 80%, #000); background: color-mix(in srgb, var(--c) 12%, #fff); }
+.ld-card[data-handled] .ld-biz { --c: var(--cat-wait); }
+.ld-meta { font-size: 0.78rem; color: var(--text-muted); }
+.ld-msg { margin: 10px 0 0; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6; white-space: pre-wrap; background: var(--ad-sunken); border-radius: 10px; padding: 10px 12px; }
+@media (prefers-reduced-motion: reduce) { .ld-card { transition: none; } }
+
+/* ── audit questionnaire stats: same cards ── */
+.admin-scope .as :is(.as-card, .as-stat) { border-radius: 12px !important; border-width: 1px !important; box-shadow: var(--ad-sh); }
+.admin-scope .as .as-stat-v { font-family: var(--font-num); font-weight: 600 !important; letter-spacing: -0.02em; }
+.admin-scope .as .as-h { font-family: var(--font-head); font-weight: 600 !important; font-size: 1.05rem; }
