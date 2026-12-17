@@ -1252,6 +1252,7 @@ const ICON_PATHS = {
   inbox:  <><path d="M3 13h5l1.5 3h5L16 13h5" /><path d="M5 5h14l2 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z" /></>,
   globe:  <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3" /></>,
   file:   <><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5" /></>,
+  flag:   <><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></>,
   more:   <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
   out:    <><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4" /><path d="M10 16l-4-4 4-4M6 12h10" /></>,
   ext:    <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
@@ -1268,13 +1269,13 @@ const SECTIONS = [
   { id: 'leads',   label: 'לידים מהאתר',   short: 'לידים', icon: 'inbox' },
   { id: 'site',    label: 'תוכן האתר',     icon: 'globe', manage: true },
   { id: 'groups',  label: 'מפרסם קבוצות שירה', icon: 'file', manage: true },
+  { id: 'activities', label: 'פעילויות', icon: 'flag', manage: true },
 ];
 const BOTTOM = ['today', 'clients', 'social', 'leads'];
 
 const LEADS_TABS = [
   { id: 'leads',      label: 'לידים' },
   { id: 'auditstats', label: 'שאלון אבחון' },
-  { id: 'activities', label: 'פעילויות' },
 ];
 
 // existing content tabs, grouped under "תוכן האתר"
@@ -1395,6 +1396,7 @@ export default function AdminPage() {
   if (section === 'metrics') body = <MetricsTab />;
   if (section === 'social') body = <SocialPlanTab toast={showToast} onDrafts={setSocialDrafts} />;
   if (section === 'groups') body = <GroupsTab toast={showToast} />;
+  if (section === 'activities') body = <ActivitiesTab toast={showToast} />;
   if (section === 'leads') {
     const t = LEADS_TABS.some(x => x.id === tab) ? tab : 'leads';
     const C = TAB_COMPONENTS[t];
