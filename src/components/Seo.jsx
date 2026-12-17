@@ -40,7 +40,8 @@ export default function Seo() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    const cfg = ROUTES[pathname] || { canonical: pathname };
+    // דפי פעילות (/p/[slug]): noindex עד שיוחלט אחרת (החלטה פתוחה, seo-specialist)
+    const cfg = ROUTES[pathname] || (pathname.startsWith('/p/') ? { canonical: pathname, noindex: true, title: 'פעילות | Shift Up' } : { canonical: pathname });
     const canonical = BASE + (cfg.canonical || pathname);
 
     if (cfg.title) document.title = cfg.title;
