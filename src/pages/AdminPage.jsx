@@ -5,6 +5,7 @@ import { TodayView, ClientsView, SyncBar, HebrewDates, HubProvider, HubSearch } 
 import GroupsTab from './admin/GroupsTab';
 import MetricsTab from './admin/MetricsTab';
 import SocialPlanTab from './admin/SocialPlanTab';
+import ActivitiesTab from './admin/ActivitiesTab';
 import './admin/admin.css';
 import { CATS, SEG_LABEL, Q } from '../lib/auditQuestions';
 
@@ -1273,6 +1274,7 @@ const BOTTOM = ['today', 'clients', 'social', 'leads'];
 const LEADS_TABS = [
   { id: 'leads',      label: 'לידים' },
   { id: 'auditstats', label: 'שאלון אבחון' },
+  { id: 'activities', label: 'פעילויות' },
 ];
 
 // existing content tabs, grouped under "תוכן האתר"
@@ -1297,7 +1299,7 @@ const SITE_GROUPS = [
 ];
 
 const TAB_COMPONENTS = {
-  leads: LeadsTab, auditstats: AuditStatsTab, contact: ContactTab, trust: TrustTab, pain: PainTab,
+  leads: LeadsTab, auditstats: AuditStatsTab, activities: ActivitiesTab, contact: ContactTab, trust: TrustTab, pain: PainTab,
   process: ProcessTab, outcomes: OutcomesTab, whyme: WhyMeTab, proofcases: ProofCasesTab,
   proofgrid: ProofGridTab, faqs: FaqsTab, testimonials: TestimonialsTab, stats: StatsTab,
   prompts: PromptsTab, ig: IgLinksTab,
