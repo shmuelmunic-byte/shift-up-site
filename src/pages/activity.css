@@ -1,0 +1,23 @@
+/* ── /p/[slug] · תבנית דף פעילות. נטען רק עם הדף (lazy). משתמש בכלי העיצוב של c-design.css ── */
+.c-act { position: relative; overflow-x: clip; } /* honeypot ממוקם ב-left:-10000px ויוצר גלילה אופקית ב-RTL */
+.c-act .c-tag { margin-top: 28px; }
+.c-act__h1 { font-size: clamp(38px, 5.4vw, 64px); margin-top: 14px; }
+.c-act__h1:focus { outline: none; }
+.c-act .c-mail__gift-line { margin-top: 18px; }
+.c-act__panel { margin-top: 32px; }
+.c-act__help { margin-top: 6px; font-family: var(--c-ui); font-size: 13.5px; line-height: 1.55; color: #5F6873; }
+.c-act__consents { border: 0; padding: 0; margin: 6px 0 0; min-width: 0; }
+.c-act__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.c-act__email { margin-top: 12px; margin-inline-start: 28px; }
+.c-act__email > label { display: block; font-family: var(--c-ui); font-size: 15px; font-weight: 600; color: var(--c-ink2); margin-bottom: 7px; }
+.c-act__email input { width: 100%; }
+.c-act .c-field input[type="file"] { padding: 10px; background: #fff; border: 1.5px dashed var(--c-ink3); width: 100%; font-family: var(--c-ui); font-size: 15px; color: var(--c-ink2); }
+.c-act .c-field input[type="file"]::file-selector-button { margin-inline-end: 12px; padding: 8px 14px; border: 0; background: var(--c-ink2); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.c-act .c-field input[type="file"].is-err { border-color: #B3261E; }
+.c-act__q li { align-items: flex-start; }
+.c-act__wa { width: auto; min-width: 220px; }
+.c-act__groupnote { margin-top: 16px; font-family: var(--c-ui); font-size: 15px; color: var(--c-dim); }
+@media (max-width: 640px) {
+  .c-act__wa { width: 100%; }
+  .c-act__email { margin-inline-start: 0; }
+}
