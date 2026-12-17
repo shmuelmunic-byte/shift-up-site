@@ -1358,3 +1358,146 @@ button.hub-check:hover::after { opacity: 0.5; }
   .h2 .hub-row[data-c] .hub-row-line > .hub-cat:not([data-bare]) { padding: 1px 9px; margin: -4px 0 8px; }
   .h2 .hub-row[data-c] .hub-row-line:has(.hub-check) > .hub-cat:not([data-bare]) { padding-inline-start: 9px; margin-inline-start: 34px; }
 }
+
+/* ═══ 17.12 redesign, stage 3: clients (pipeline + people) and the person card, same language as stage 2.
+   Lanes on a soft sunken background, white cards with shadow, pill tags colored by kind. Logic untouched. ═══ */
+.crm { --lane: var(--ad-sunken); }
+.crm-col[data-s="חי"], .crm-col[data-s="כדור אצלם"] { --c: var(--cat-lead); }
+.crm-col[data-s="שוטף"] { --c: var(--cat-client); }
+.crm-col[data-s="מוקפא"], .crm-col[data-s=""] { --c: var(--cat-wait); }
+
+/* top bar + filters: one white card, chips as pills */
+.crm-top { margin-bottom: 14px; }
+.crm-count { background: var(--ad-surface); border: 1px solid var(--ad-line); border-radius: 99px; padding: 1px 10px; line-height: 1.6; }
+.crm-clear { border-radius: 99px; padding: 3px 12px; }
+.crm-clear:hover { background: var(--ad-sunken); color: var(--text-primary); }
+.crm-filterbar { gap: 10px 24px; padding: 12px 16px; background: var(--ad-surface); border: 1px solid var(--ad-line); border-radius: 12px; box-shadow: var(--ad-sh); }
+.crm-filters .k { font-weight: 500; margin-inline-end: 4px; }
+.crm-chip { min-height: 30px; padding: 3px 12px; border-radius: 99px; border: 1px solid transparent; background: var(--ad-sunken); color: var(--text-secondary); font-weight: 500; transition: background .12s, color .12s; }
+.crm-chip:hover { border-color: transparent; background: var(--ad-line); color: var(--text-primary); }
+.crm-chip[aria-pressed="true"] { background: var(--ad-brand-soft); color: var(--ad-accent-ink); border-color: color-mix(in srgb, var(--ad-accent) 35%, transparent); }
+.crm-chip b { opacity: 0.65; margin-inline-start: 2px; }
+
+/* board: each stage is a soft lane, each person a white card */
+.crm-board { gap: 12px; margin-top: 16px; border-top: 0; grid-auto-columns: minmax(230px, 1fr); align-items: start; }
+.crm-col, .crm-col:first-child { padding: 6px 8px 8px; border: 0; background: var(--lane); border-radius: 12px; }
+.crm-col-h { align-items: center; padding: 8px 6px 10px; border-bottom: 0; }
+.crm-col-h::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.crm-col-h h2 { font-size: 0.95rem; }
+.crm-col-h .n { font-size: 0.75rem; background: var(--ad-surface); border-radius: 99px; padding: 0 8px; font-weight: 500; line-height: 1.6; }
+.crm-col-sum { font-size: 0.8rem; font-weight: 600; }
+.crm-col-b { display: grid; gap: 8px; }
+.crm-col > .hub-empty { padding: 10px 6px; }
+.crm-pc { position: relative; gap: 5px; padding: 12px 14px; padding-inline-start: 16px; background: var(--ad-surface); border: 1px solid var(--ad-line); border-radius: 10px; box-shadow: var(--ad-sh); overflow: hidden; transition: box-shadow .15s, transform .15s; }
+.crm-pc:hover { background: var(--ad-surface); box-shadow: var(--ad-sh-up); transform: translateY(-1px); }
+.crm-pc:focus-visible { outline: 2px solid var(--ad-accent); outline-offset: 1px; }
+.crm-pc[data-tone] { border-inline-start-color: var(--ad-line); }
+.crm-pc[data-tone]::before { content: ''; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 3px; background: var(--cat-done); }
+.crm-pc[data-tone="late"]::before { background: var(--ad-danger); }
+.crm-pc-h b { font-weight: 600; }
+.crm-pc-next { color: var(--text-primary); }
+.crm-pc-date { font-weight: 600; }
+.crm-flag { font-weight: 600; }
+.crm-pc-foot { gap: 4px 10px; padding-top: 6px; margin-top: 2px; border-top: 1px solid var(--ad-line); align-items: center; }
+.crm-pc .num { font-weight: 600; }
+.crm-pc-src { background: var(--ad-sunken); color: var(--text-secondary); border-radius: 99px; padding: 0 8px; line-height: 1.7; }
+@media (prefers-reduced-motion: reduce) { .crm-pc, .crm-pc:hover { transition: none; transform: none; } }
+
+/* people table: one white card */
+.crm-tbl { border-top: 0; border-collapse: separate; border-spacing: 0; background: var(--ad-surface); border: 1px solid var(--ad-line); border-radius: 12px; box-shadow: var(--ad-sh); overflow: hidden; }
+.crm-tbl th { padding: 10px 12px; background: var(--ad-hover); border-bottom: 1px solid var(--ad-line); }
+.crm-tbl td { padding: 12px; }
+.crm-tbl tbody tr:last-child td { border-bottom: 0; }
+.crm-tbl tbody tr:hover td { background: var(--ad-hover); }
+.crm-tbl tr[data-tone="late"] td:first-child { box-shadow: inset -3px 0 0 var(--ad-danger); padding-inline-start: 12px; }
+.crm-name { font-weight: 600; }
+.crm-stage { --c: var(--cat-wait); padding: 1px 9px; border: 0; border-radius: 99px; font-weight: 500; line-height: 20px; color: var(--c); background: color-mix(in srgb, var(--c) 12%, #fff); }
+.crm-stage[data-s="שוטף"] { --c: var(--cat-client); }
+.crm-stage[data-s="חי"], .crm-stage[data-s="כדור אצלם"] { --c: var(--cat-lead); }
+.crm-hint { margin-top: 16px; }
+
+@media (max-width: 899px) {
+  .crm-filterbar { padding: 10px 12px; gap: 8px; }
+  .crm-filters, .crm-chips { margin-inline: -12px; padding-inline: 12px; }
+  .crm-board { grid-auto-columns: 86%; gap: 10px; }
+  .crm-col { padding: 6px 8px 8px; }
+  .crm-col-h { border-top: 0; }
+  .crm-tbl, .crm-tbl tbody { display: block; }
+  .crm-tbl tr { padding: 12px 14px; }
+  .crm-tbl tbody tr:last-child { border-bottom: 0; }
+  .crm-tbl tbody tr:hover td { background: none; }
+  .crm-tbl td { padding: 1px 0; border: 0; }
+  .crm-tbl tr[data-tone="late"] td:first-child { box-shadow: none; padding-inline-start: 0; }
+  .crm-tbl tr[data-tone="late"] { padding-inline-start: 14px; }
+}
+
+/* ─── person card ─── */
+.hub-drawer { background: var(--ad-bg); }
+.hub-drawer-head { background: color-mix(in srgb, var(--ad-bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--ad-line); }
+.hub-drawer-head h2 { font-size: 1.35rem; }
+.hub-drawer-head .hub-client-biz { color: var(--text-muted); }
+.hub-close { border-radius: 50%; }
+.hub-drawer :is(input[type="text"], input[type="date"], input:not([type]), textarea, select) { border-radius: 8px; }
+
+/* stage picker: segmented pill control */
+.hub-drawer > .hub-drawer-tabs[role="group"] { margin: 14px var(--pad) 0; padding: 3px; gap: 2px; background: var(--ad-sunken); border: 0; border-radius: 10px; overflow-x: auto; scrollbar-width: none; }
+.hub-drawer > .hub-drawer-tabs[role="group"] button { flex: 1 1 auto; white-space: nowrap; margin: 0; padding: 7px 12px; border: 0; border-radius: 8px; font-size: 0.88rem; font-weight: 500; color: var(--text-secondary); }
+.hub-drawer > .hub-drawer-tabs[role="group"] button:hover { color: var(--text-primary); background: color-mix(in srgb, var(--ad-surface) 60%, transparent); }
+.hub-drawer > .hub-drawer-tabs[role="group"] button[aria-selected="true"] { background: var(--ad-surface); color: var(--ad-accent-ink); font-weight: 600; box-shadow: 0 1px 2px rgb(40 30 20 / .08), 0 0 0 1px var(--ad-line); }
+
+/* next step: the hero card of the person */
+.crm-next { position: relative; overflow: hidden; padding: 14px 16px; padding-inline-start: 20px; background: var(--ad-surface); border: 1px solid var(--ad-line); border-radius: 12px; box-shadow: var(--ad-sh); }
+.crm-next::before { content: ''; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 4px; background: var(--cat-client); }
+.crm-next[data-missing] { background: var(--ad-surface); border-color: color-mix(in srgb, var(--ad-danger) 30%, var(--ad-line)); }
+.crm-next[data-missing]::before { background: var(--ad-danger); }
+.crm-next .k { padding: 1px 9px; border-radius: 99px; font-weight: 500; line-height: 20px; background: var(--cat-client-soft); }
+.crm-next[data-missing] .k { background: var(--ad-danger-bg); }
+.crm-next .d { font-weight: 600; }
+.crm-next-t { font-family: var(--font-head); font-weight: 600; font-size: 1.08rem; line-height: 1.4; margin-top: 8px; }
+.crm-next-why { font-size: 0.82rem; }
+.crm-next-form input[type="text"] { min-height: 38px; }
+.crm-alert { margin-top: 10px; font-weight: 600; }
+
+/* facts: one small white card */
+.crm-facts { gap: 12px 16px; margin-top: 12px; padding: 14px 16px; background: var(--ad-surface); border: 1px solid var(--ad-line); border-radius: 12px; box-shadow: var(--ad-sh); }
+.crm-facts dt { font-weight: 500; }
+.crm-facts dd { margin-top: 2px; font-weight: 600; }
+.crm-preview { margin-top: 12px; padding: 0 4px; }
+.crm-preview > span { font-weight: 600; }
+
+/* tabs (phone + narrow): underline in the accent color */
+.crm-p-tabs { margin-top: 12px; }
+.hub-drawer .hub-drawer-tabs:not([role="group"]) button[aria-selected="true"] { border-bottom-color: var(--ad-accent); color: var(--text-primary); }
+
+/* sections: white cards */
+.crm-p-grid > section { padding: 14px 16px; background: var(--ad-surface); border: 1px solid var(--ad-line); border-radius: 12px; box-shadow: var(--ad-sh); }
+.crm-p-h { font-weight: 600; font-size: 1rem; display: none; align-items: center; gap: 8px; }
+.crm-p-h .n, .hub-drawer-block h3 .n { font-size: 0.75rem; color: var(--text-muted); background: var(--ad-sunken); border-radius: 99px; padding: 0 8px; font-weight: 500; line-height: 1.6; margin: 0; }
+.hub-drawer-block h3 { align-items: center; font-weight: 600; }
+.crm-p-grid .hub-rows { border-top: 0; }
+.crm-p-grid .hub-row:hover { background: var(--ad-hover); }
+
+/* timeline: kind as a colored pill */
+.crm-tl { border-top: 0; }
+.crm-ev { padding: 12px 0; }
+.crm-ev:last-child { border-bottom: 0; }
+.crm-ev-d { font-weight: 600; }
+.crm-ev-d i { font-weight: 400; }
+.crm-ev-k { --c: var(--cat-wait); justify-self: start; margin-bottom: 4px; padding: 0 8px; border-radius: 99px; font-weight: 500; line-height: 20px; color: var(--c); background: color-mix(in srgb, var(--c) 12%, #fff); }
+.crm-ev[data-kind] .crm-ev-k { font-weight: 500; color: var(--c); }
+.crm-ev[data-kind="wa"] .crm-ev-k { --c: var(--cat-client); }
+.crm-ev[data-kind="cal"] .crm-ev-k, .crm-ev[data-kind="call"] .crm-ev-k { --c: var(--cat-internal); }
+.crm-ev[data-kind="money"] .crm-ev-k { --c: var(--cat-money); }
+.crm-ev[data-kind="lead"] .crm-ev-k { --c: var(--cat-lead); }
+.crm-ev[data-future] { opacity: 0.75; }
+
+@media (min-width: 1100px) {
+  .hub-drawer-body.crm-p-grid { column-gap: 16px; row-gap: 16px; grid-template-columns: minmax(0, 1fr) 400px; }
+  .crm-p-grid > :not([data-p="tl"]) { border-top: 1px solid var(--ad-line); padding-top: 14px; }
+  .crm-p-h { display: flex; }
+}
+@media (max-width: 899px) {
+  .crm-next, .crm-facts { padding-inline: 14px; }
+  .crm-next { padding-inline-start: 18px; }
+  .crm-p-grid > section { padding: 12px 14px; }
+}

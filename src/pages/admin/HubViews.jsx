@@ -1559,7 +1559,7 @@ export function ClientsView() {
           {cols.map((col) => {
             const sum = col.list.reduce((s, cl) => s + (Number(cl.deal_value) || 0), 0);
             return (
-              <section key={col.key || 'none'} className="crm-col" aria-label={col.label}>
+              <section key={col.key || 'none'} className="crm-col" data-s={col.key || ''} aria-label={col.label}>
                 <div className="crm-col-h">
                   <h2>{col.label}</h2><span className="n">{col.list.length}</span>
                   {sum > 0 && <span className="crm-col-sum" title="סכום השווי של מי שהוגדר לו שווי">{money(sum)}</span>}
