@@ -1022,46 +1022,46 @@ function LeadsTab({ toast }) {
   const unhandled = leads.filter(l => !l.handled).length;
 
   return (
-    <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
-        <span style={{ fontWeight: 800, fontSize: '1.05rem' }}>{leads.length} לידים</span>
+    <div className="ld">
+      <div className="ld-top">
+        <span className="ld-count">{leads.length} לידים</span>
         {unhandled > 0 && (
-          <span style={{ background: 'var(--ad-brand-soft)', color: 'var(--brand-prime)', border: '1px solid var(--ad-brand-line)', borderRadius: 3, padding: '3px 12px', fontSize: '0.78rem', fontWeight: 700 }}>
+          <span className="ld-new">
             {unhandled} חדשים
           </span>
         )}
         <div style={{ flex: 1 }} />
-        <button style={S.btn('ghost')} onClick={load}>רענן</button>
+        <button className="ld-btn" style={S.btn('ghost')} onClick={load}>רענן</button>
       </div>
 
       {leads.length === 0 ? (
-        <div style={{ ...S.card, padding: 32, textAlign: 'center', color: 'var(--text-muted)' }}>
+        <div className="ld-empty">
           עוד אין לידים. כשמישהו ימלא את הטופס באתר — הוא יופיע כאן.
         </div>
       ) : (
-        <div style={{ display: 'grid', gap: 12 }}>
+        <div className="ld-list">
           {leads.map(l => (
-            <div key={l.id} className="admin-card" style={{ ...S.card, padding: 18, opacity: l.handled ? 0.6 : 1, borderColor: l.handled ? undefined : 'var(--ad-brand-line)' }}>
+            <div key={l.id} className="admin-card ld-card" data-handled={l.handled ? '' : undefined}>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 200 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-                    <span style={{ fontWeight: 800, fontSize: '1.02rem' }}>{l.name}</span>
-                    {l.business && <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', background: 'var(--ad-surface-2)', borderRadius: 3, padding: '2px 10px' }}>{l.business}</span>}
-                    {l.preferred_time && <span title="השעה שבחר בדף התודה" style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-primary)', border: '1px solid var(--text-muted)', borderRadius: 3, padding: '2px 10px' }}>📞 להתקשר {l.preferred_time}</span>}
+                    <span className="ld-name">{l.name}</span>
+                    {l.business && <span className="ld-biz">{l.business}</span>}
+                    {l.preferred_time && <span className="ld-time" title="השעה שבחר בדף התודה">📞 להתקשר {l.preferred_time}</span>}
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{fmtDate(l.created_at)} · {l.source || 'form'}</div>
-                  {l.message && <p style={{ marginTop: 10, fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{l.message}</p>}
+                  <div className="ld-meta">{fmtDate(l.created_at)} · {l.source || 'form'}</div>
+                  {l.message && <p className="ld-msg">{l.message}</p>}
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'stretch' }}>
                   <div style={{ display: 'flex', gap: 8 }}>
-                    <a href={waFromPhone(l.phone)} target="_blank" rel="noopener noreferrer" style={{ ...S.btn('primary'), textDecoration: 'none', fontSize: '0.8rem' }} dir="ltr">{l.phone}</a>
+                    <a href={waFromPhone(l.phone)} target="_blank" rel="noopener noreferrer" className="ld-btn ld-wa" style={{ ...S.btn('primary'), textDecoration: 'none', fontSize: '0.8rem' }} dir="ltr">{l.phone}</a>
                   </div>
                   <div style={{ display: 'flex', gap: 8 }}>
-                    <button style={{ ...S.btn(l.handled ? 'ghost' : 'ghost'), flex: 1, fontSize: '0.78rem' }} onClick={() => toggleHandled(l)}>
+                    <button className="ld-btn" style={{ ...S.btn(l.handled ? 'ghost' : 'ghost'), flex: 1, fontSize: '0.78rem' }} onClick={() => toggleHandled(l)}>
                       {l.handled ? '↩︎ החזר לחדשים' : <><IconCheck size={13} /> טופל</>}
                     </button>
-                    <button style={S.btn('danger')} onClick={() => remove(l.id)} aria-label="מחק"><IconTrash size={14} /></button>
+                    <button className="ld-btn" style={S.btn('danger')} onClick={() => remove(l.id)} aria-label="מחק"><IconTrash size={14} /></button>
                   </div>
                 </div>
               </div>
@@ -1080,8 +1080,8 @@ function LeadsTab({ toast }) {
 
 function StatBox({ value, label, color }) {
   return (
-    <div style={{ ...S.card, flex: '1 1 150px', padding: '16px 18px', textAlign: 'center' }}>
-      <div style={{ fontSize: '1.9rem', fontWeight: 900, color: color || 'var(--brand-prime)', lineHeight: 1.1 }}>{value}</div>
+    <div className="as-stat" style={{ ...S.card, flex: '1 1 150px', padding: '16px 18px', textAlign: 'center' }}>
+      <div className="as-stat-v" style={{ fontSize: '1.9rem', fontWeight: 900, color: color || 'var(--brand-prime)', lineHeight: 1.1 }}>{value}</div>
       <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 4, fontWeight: 600 }}>{label}</div>
     </div>
   );
@@ -1174,7 +1174,7 @@ function AuditStatsTab({ toast }) {
   const colorFor = (p) => (p >= 67 ? 'var(--brand-prime)' : p >= 34 ? 'var(--ad-warn)' : 'var(--ad-danger)');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <div className="as" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.7 }}>
         🔒 נתונים <strong style={{ color: 'var(--text-secondary)' }}>אנונימיים לחלוטין</strong> — בלי שם, טלפון או מייל, ובלי קשר לטבלת הלידים.
       </div>
@@ -1188,23 +1188,23 @@ function AuditStatsTab({ toast }) {
       </div>
 
       {/* התפלגות ציונים */}
-      <div style={{ ...S.card, padding: 20 }}>
-        <div style={{ fontWeight: 800, marginBottom: 14 }}>התפלגות ציונים</div>
+      <div className="as-card" style={{ ...S.card, padding: 20 }}>
+        <div className="as-h" style={{ fontWeight: 800, marginBottom: 14 }}>התפלגות ציונים</div>
         <Bar label="70-100 · בסיס בריא" pct={Math.round((buckets.high / n) * 100)} count={buckets.high} color="var(--brand-prime)" />
         <Bar label="45-69 · דולף בנקודות" pct={Math.round((buckets.mid / n) * 100)} count={buckets.mid} color="var(--ad-warn)" />
         <Bar label="0-44 · דולף חזק" pct={Math.round((buckets.low / n) * 100)} count={buckets.low} color="var(--ad-danger)" />
       </div>
 
       {/* איפה רוב האנשים חלשים */}
-      <div style={{ ...S.card, padding: 20 }}>
-        <div style={{ fontWeight: 800, marginBottom: 4 }}>ממוצע לפי תחום</div>
+      <div className="as-card" style={{ ...S.card, padding: 20 }}>
+        <div className="as-h" style={{ fontWeight: 800, marginBottom: 4 }}>ממוצע לפי תחום</div>
         <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 14 }}>מהחלש לחזק — כאן רוב השוק דולף</div>
         {catAvg.map(({ c, avg: a }) => <Bar key={c} label={CATS[c]} pct={a} color={colorFor(a)} />)}
       </div>
 
       {/* דליפות נפוצות */}
-      <div style={{ ...S.card, padding: 20 }}>
-        <div style={{ fontWeight: 800, marginBottom: 14 }}>הדליפות הנפוצות ביותר</div>
+      <div className="as-card" style={{ ...S.card, padding: 20 }}>
+        <div className="as-h" style={{ fontWeight: 800, marginBottom: 14 }}>הדליפות הנפוצות ביותר</div>
         {topLeaks.length === 0 ? (
           <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>אין דליפות שנרשמו עדיין.</div>
         ) : topLeaks.map(([title, count]) => (
@@ -1213,16 +1213,16 @@ function AuditStatsTab({ toast }) {
       </div>
 
       {/* פילוח לפי השקעה */}
-      <div style={{ ...S.card, padding: 20 }}>
-        <div style={{ fontWeight: 800, marginBottom: 14 }}>מה הם משקיעים היום</div>
+      <div className="as-card" style={{ ...S.card, padding: 20 }}>
+        <div className="as-h" style={{ fontWeight: 800, marginBottom: 14 }}>מה הם משקיעים היום</div>
         {Object.entries(segCount).sort((a, b) => b[1] - a[1]).map(([seg, count]) => (
           <Bar key={seg} label={SEG_LABEL[seg] || seg} pct={Math.round((count / n) * 100)} count={count} color="var(--ad-accent)" />
         ))}
       </div>
 
       {/* התפלגות תשובות לכל שאלה */}
-      <div style={{ ...S.card, padding: 20 }}>
-        <div style={{ fontWeight: 800, marginBottom: 4 }}>מה אנשים עונים — לפי שאלה</div>
+      <div className="as-card" style={{ ...S.card, padding: 20 }}>
+        <div className="as-h" style={{ fontWeight: 800, marginBottom: 4 }}>מה אנשים עונים — לפי שאלה</div>
         <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 18 }}>ירוק = תשובה חזקה · אדום = תשובה חלשה</div>
         {answerDist.map(({ q, i, counts, answered }) => (
           <div key={i} style={{ marginBottom: 22, paddingBottom: 18, borderBottom: '1px solid var(--ad-line)' }}>
@@ -1240,24 +1240,42 @@ function AuditStatsTab({ toast }) {
   );
 }
 
-// ─── SHELL: one work area (היום · לקוחות · לידים מהאתר · האתר) ──────────────
+// ─── SHELL: one work area. 17.12 redesign: sidebar with icons, "ניהול" group, bottom bar + "עוד" on the phone ───
+
+/* stroke icons from the approved mockup (docs/admin-redesign/mockup.html) */
+const ICON_PATHS = {
+  home:   <path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
+  users:  <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.5 5.2" /></>,
+  chart:  <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  cal:    <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  inbox:  <><path d="M3 13h5l1.5 3h5L16 13h5" /><path d="M5 5h14l2 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z" /></>,
+  globe:  <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3" /></>,
+  file:   <><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5" /></>,
+  more:   <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
+  out:    <><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4" /><path d="M10 16l-4-4 4-4M6 12h10" /></>,
+  ext:    <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
+};
+function Ico({ n }) {
+  return <svg className="adm-ic" viewBox="0 0 24 24" aria-hidden="true">{ICON_PATHS[n]}</svg>;
+}
 
 const SECTIONS = [
-  { id: 'today',   label: 'היום' },
-  { id: 'clients', label: 'לקוחות' },
-  { id: 'metrics', label: 'מדדים' },
-  { id: 'social',  label: 'תוכנית חודשית', short: 'תוכנית' },
-  { id: 'leads',  label: 'לידים מהאתר', short: 'לידים' },
-  { id: 'site',    label: 'האתר' },
+  { id: 'today',   label: 'היום',          icon: 'home' },
+  { id: 'clients', label: 'לקוחות',        icon: 'users' },
+  { id: 'social',  label: 'תוכנית חודשית', short: 'תוכנית', icon: 'cal' },
+  { id: 'metrics', label: 'מדדים',         icon: 'chart' },
+  { id: 'leads',   label: 'לידים מהאתר',   short: 'לידים', icon: 'inbox' },
+  { id: 'site',    label: 'תוכן האתר',     icon: 'globe', manage: true },
+  { id: 'groups',  label: 'מפרסם קבוצות שירה', icon: 'file', manage: true },
 ];
+const BOTTOM = ['today', 'clients', 'social', 'leads'];
 
 const LEADS_TABS = [
   { id: 'leads',      label: 'לידים' },
   { id: 'auditstats', label: 'שאלון אבחון' },
-  { id: 'groups',     label: 'קבוצות שירה' },
 ];
 
-// existing content tabs, grouped under "האתר"
+// existing content tabs, grouped under "תוכן האתר"
 const SITE_GROUPS = [
   { id: 'home', label: 'דף הבית', tabs: [
     { id: 'contact',  label: 'תוכן וקשר' },
@@ -1282,7 +1300,7 @@ const TAB_COMPONENTS = {
   leads: LeadsTab, auditstats: AuditStatsTab, contact: ContactTab, trust: TrustTab, pain: PainTab,
   process: ProcessTab, outcomes: OutcomesTab, whyme: WhyMeTab, proofcases: ProofCasesTab,
   proofgrid: ProofGridTab, faqs: FaqsTab, testimonials: TestimonialsTab, stats: StatsTab,
-  prompts: PromptsTab, ig: IgLinksTab, groups: GroupsTab,
+  prompts: PromptsTab, ig: IgLinksTab,
 };
 
 function SubTabs({ items, active, onPick, className = '', badge }) {
@@ -1298,17 +1316,27 @@ function SubTabs({ items, active, onPick, className = '', badge }) {
   );
 }
 
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 12) return 'בוקר טוב, שמואל';
+  if (h < 17) return 'צהריים טובים, שמואל';
+  return 'ערב טוב, שמואל';
+}
+
 export default function AdminPage() {
   const [params, setParams] = useSearchParams();
   const [toast, setToast] = useState(null);
   const [newLeads, setNewLeads] = useState(0);
   const [isAdmin, setIsAdmin] = useState(null);
   const [socialDrafts, setSocialDrafts] = useState(0);
+  const [moreOpen, setMoreOpen] = useState(false);
   const navigate = useNavigate();
 
-  const section = SECTIONS.some(s => s.id === params.get('s')) ? params.get('s') : 'today';
   const tab = params.get('t');
-  const go = (s, t) => setParams(t ? { s, t } : { s }, { replace: true });
+  // old links (?s=leads&t=groups) land on the poster's own section
+  const raw = params.get('s') === 'leads' && tab === 'groups' ? 'groups' : params.get('s');
+  const section = SECTIONS.some(s => s.id === raw) ? raw : 'today';
+  const go = (s, t) => { setMoreOpen(false); setParams(t ? { s, t } : { s }, { replace: true }); };
 
   const showToast = useCallback((msg, type = 'success') => {
     setToast({ msg, type, key: Date.now() });
@@ -1335,6 +1363,13 @@ export default function AdminPage() {
     return () => { alive = false; };
   }, [section, tab]);
 
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (e) => { if (e.key === 'Escape') setMoreOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moreOpen]);
+
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     navigate('/login', { replace: true });
@@ -1357,6 +1392,7 @@ export default function AdminPage() {
   if (section === 'clients') body = <ClientsView />;
   if (section === 'metrics') body = <MetricsTab />;
   if (section === 'social') body = <SocialPlanTab toast={showToast} onDrafts={setSocialDrafts} />;
+  if (section === 'groups') body = <GroupsTab toast={showToast} />;
   if (section === 'leads') {
     const t = LEADS_TABS.some(x => x.id === tab) ? tab : 'leads';
     const C = TAB_COMPONENTS[t];
@@ -1376,56 +1412,67 @@ export default function AdminPage() {
     </>;
   }
 
-  const title = SECTIONS.find(s => s.id === section).label;
+  const title = section === 'today' ? greeting() : SECTIONS.find(s => s.id === section).label;
+  const count = (id) => {
+    if (id === 'leads' && newLeads > 0) return <span className="adm-count" data-urgent="">{newLeads}</span>;
+    if (id === 'social' && socialDrafts > 0) return <span className="adm-count" aria-label={`${socialDrafts} מחכים לאישור`}>{socialDrafts}</span>;
+    return null;
+  };
+  const navBtn = (s) => (
+    <button key={s.id} className="adm-nav-item" aria-current={section === s.id ? 'page' : undefined} onClick={() => go(s.id)}>
+      <Ico n={s.icon} />{s.label}{count(s.id)}
+    </button>
+  );
+  const moreActive = !BOTTOM.includes(section);
 
   return (
     <HubProvider>
     <div className="admin-scope adm-app" dir="rtl">
       <aside className="adm-side" aria-label="תפריט">
-        <div className="adm-brand"><picture><source srcSet="/logo.png" media="(prefers-color-scheme: dark)" /><img src="/logo-onlight.png" alt="Shift Up" /></picture><span>המרכז</span></div>
-        <nav style={{ display: 'grid', gap: 2 }}>
-          {SECTIONS.map(s => (
-            <button key={s.id} className="adm-nav-item" aria-current={section === s.id ? 'page' : undefined} onClick={() => go(s.id)}>
-              {s.label}
-              {s.id === 'leads' && newLeads > 0 && <span className="adm-count">{newLeads}</span>}
-              {s.id === 'social' && socialDrafts > 0 && <span className="adm-count" aria-label={`${socialDrafts} מחכים לאישור`}>{socialDrafts}</span>}
-            </button>
-          ))}
-        </nav>
+        <div className="adm-me"><div className="adm-av" aria-hidden="true">ש</div><div><b>המרכז</b><small>Shift Up</small></div></div>
+        <nav className="adm-nav">{SECTIONS.filter(s => !s.manage).map(navBtn)}</nav>
+        <div className="adm-side-sep" />
+        <div className="adm-side-lbl">ניהול</div>
+        <nav className="adm-nav">{SECTIONS.filter(s => s.manage).map(navBtn)}</nav>
         <div className="adm-side-foot">
-          <a className="adm-link-quiet" href="/" target="_blank" rel="noopener noreferrer">צפה באתר ↗</a>
-          <button className="adm-link-quiet" onClick={handleSignOut}>יציאה</button>
+          <SyncBar />
+          <a className="adm-link-quiet" href="/" target="_blank" rel="noopener noreferrer"><Ico n="ext" />צפה באתר</a>
+          <button className="adm-link-quiet" onClick={handleSignOut}><Ico n="out" />יציאה</button>
         </div>
       </aside>
 
       <div className="adm-main">
         <header className="adm-top">
-          <div className="adm-top-row">
-            <picture><source srcSet="/logo.png" media="(prefers-color-scheme: dark)" /><img className="adm-top-mobile-logo" src="/logo-onlight.png" alt="Shift Up" /></picture>
+          <div className="adm-top-t">
             <h1>{title}</h1>
-            <div className="adm-top-actions adm-top-mobile-only">
-              <button className="adm-link-quiet" onClick={handleSignOut}>יציאה</button>
-            </div>
-          </div>
-          <div className="adm-top-row" style={{ flexWrap: 'wrap', gap: '6px 16px' }}>
             <HebrewDates />
-            <SyncBar />
-            {(section === 'today' || section === 'clients') && <HubSearch onType={() => { if (section !== 'clients') go('clients'); }} />}
           </div>
+          {(section === 'today' || section === 'clients') && <HubSearch onType={() => { if (section !== 'clients') go('clients'); }} />}
         </header>
 
         <main className={`adm-content${section === 'social' ? ' adm-content-wide' : ''}`}>{isAdmin === null ? <div className="hub-skel" /> : body}</main>
       </div>
 
       <nav className="adm-bottom" aria-label="תפריט">
-        {SECTIONS.map(s => (
+        {BOTTOM.map(id => SECTIONS.find(s => s.id === id)).map(s => (
           <button key={s.id} aria-current={section === s.id ? 'page' : undefined} onClick={() => go(s.id)}>
-            {s.short || s.label}
-            {s.id === 'leads' && newLeads > 0 && <span className="adm-count">{newLeads}</span>}
-            {s.id === 'social' && socialDrafts > 0 && <span className="adm-count" aria-label={`${socialDrafts} מחכים לאישור`}>{socialDrafts}</span>}
+            <Ico n={s.icon} />{s.short || s.label}{count(s.id)}
           </button>
         ))}
+        <button aria-expanded={moreOpen} aria-current={moreActive ? 'page' : undefined} onClick={() => setMoreOpen(o => !o)}>
+          <Ico n="more" />עוד
+        </button>
       </nav>
+      {moreOpen && <>
+        <div className="adm-more-scrim" onClick={() => setMoreOpen(false)} />
+        <div className="adm-more" role="menu">
+          {SECTIONS.filter(s => !BOTTOM.includes(s.id)).map(navBtn)}
+          <div className="adm-side-sep" />
+          <SyncBar />
+          <a className="adm-link-quiet" href="/" target="_blank" rel="noopener noreferrer"><Ico n="ext" />צפה באתר</a>
+          <button className="adm-link-quiet" onClick={handleSignOut}><Ico n="out" />יציאה</button>
+        </div>
+      </>}
 
       {toast && <Toast key={toast.key} msg={toast.msg} type={toast.type} onClose={() => setToast(null)} />}
     </div>
