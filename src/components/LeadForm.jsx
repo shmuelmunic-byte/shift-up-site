@@ -6,6 +6,7 @@ import { useContent } from '../lib/useContent';
 import { WhatsAppIcon } from './icons';
 import { nd } from '../content/heroCopy';
 import { getHeroVariant } from '../lib/heroVariant';
+import { Honeypot, isBot, checkName, checkPhone, checkMax } from '../lib/formGuard';
 
 
 const PHONE = '972534673151';
@@ -55,18 +56,24 @@ export default function LeadForm() {
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState('idle'); // idle | sending | done | error
   const [touched, setTouched] = useState(false);
+  const [hp, setHp] = useState(''); // honeypot
 
   const waSecondary = waLinkRaw || `https://wa.me/${PHONE}?text=${encodeURIComponent('היי שמואל, אשמח לשמוע פרטים על השירות')}`;
 
 
-  const nameValid = form.name.trim().length > 1;
-  const phoneValid = /\d{7,}/.test(form.phone.replace(/\D/g, ''));
-  const valid = nameValid && phoneValid && consent;
+  const nameMsg = checkName(form.name);
+  const phoneMsg = checkPhone(form.phone);
+  const bizMsg = checkMax(form.business, 120, 'business');
+  const msgMsg = checkMax(form.message, 1000, 'message');
+  const nameValid = !nameMsg;
+  const phoneValid = !phoneMsg;
+  const valid = nameValid && phoneValid && !bizMsg && !msgMsg && consent;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setTouched(true);
     if (!valid || status === 'sending') return;
+    if (isBot(hp)) { setStatus('done'); return; } // בוט: תודה בלי שמירה ובלי פיקסל
     setStatus('sending');
 
     // best-effort save; lead is also captured via WhatsApp regardless of DB result
@@ -84,7 +91,7 @@ export default function LeadForm() {
       navigate('/thank-you');
     } catch (err) {
       // DB save failed (schema/RLS/offline) — don't lose the lead: push to WhatsApp prefilled
-      console.warn('[LeadForm] supabase insert failed, falling back to WhatsApp:', err?.message);
+      console.error('[LeadForm] supabase insert failed, falling back to WhatsApp:', err?.code, err?.message);
       fireLead();
       setStatus('error');
     }
@@ -129,13 +136,14 @@ export default function LeadForm() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} noValidate className="c-form">
+                <Honeypot value={hp} onChange={setHp} />
                 <div className="c-field">
                   <label htmlFor="lf-name">שם מלא *</label>
                   <input id="lf-name" type="text" value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     className={nameError ? 'is-err' : ''} placeholder="איך לפנות אליך?" autoComplete="name"
                     aria-invalid={nameError} aria-describedby={nameError ? 'lf-name-error' : undefined} />
-                  {nameError && <p id="lf-name-error" className="c-err">נא למלא שם (לפחות 2 תווים)</p>}
+                  {nameError && <p id="lf-name-error" className="c-err">{nameMsg}</p>}
                 </div>
                 <div className="c-field">
                   <label htmlFor="lf-phone">טלפון *</label>
@@ -143,19 +151,21 @@ export default function LeadForm() {
                     onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     className={phoneError ? 'is-err' : ''} style={{ direction: 'ltr', textAlign: 'right' }} placeholder="050-0000000" autoComplete="tel"
                     aria-invalid={phoneError} aria-describedby={phoneError ? 'lf-phone-error' : undefined} />
-                  {phoneError && <p id="lf-phone-error" className="c-err">נא למלא מספר טלפון תקין (לפחות 7 ספרות)</p>}
+                  {phoneError && <p id="lf-phone-error" className="c-err">{phoneMsg}</p>}
                 </div>
                 <div className="c-field">
                   <label htmlFor="lf-business">תחום העסק</label>
                   <input id="lf-business" type="text" value={form.business}
                     onChange={(e) => setForm({ ...form, business: e.target.value })}
                     placeholder="למשל: מסעדה, נדל״ן, קליניקה…" />
+                  {touched && bizMsg && <p className="c-err">{bizMsg}</p>}
                 </div>
                 <div className="c-field">
                   <label htmlFor="lf-message">מה הכי בוער? (אופציונלי)</label>
                   <textarea id="lf-message" rows={3} value={form.message}
                     onChange={(e) => setForm({ ...form, message: e.target.value })}
                     placeholder="למשל: לא ברור לי מה מביא לי לקוחות" />
+                  {touched && msgMsg && <p className="c-err">{msgMsg}</p>}
                 </div>
 
                 <div className="c-field">

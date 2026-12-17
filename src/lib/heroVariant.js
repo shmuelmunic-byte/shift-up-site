@@ -21,12 +21,13 @@ export function getHeroVariant() {
         localStorage.setItem(KEY, v);
       }
     }
-  } catch {
+  } catch (err) {
+    console.error('[heroVariant] storage failed, using variant a:', err);
     v = 'a';
   }
   cached = v;
   try {
     if (typeof window.clarity === 'function') window.clarity('set', 'hero_variant', v);
-  } catch { /* noop */ }
+  } catch (err) { console.error('[heroVariant] clarity tag failed:', err); }
   return v;
 }

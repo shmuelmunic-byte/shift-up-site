@@ -36,7 +36,8 @@ function readPrefs() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULTS };
     return { ...DEFAULTS, ...JSON.parse(raw) };
-  } catch {
+  } catch (err) {
+    console.error('[A11yWidget] read saved prefs failed:', err);
     return { ...DEFAULTS };
   }
 }
@@ -58,7 +59,7 @@ export default function A11yWidget() {
   const commit = useCallback((next) => {
     setPrefs(next);
     applyA11yPrefs(next);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch (err) { console.error('[A11yWidget] save prefs failed (private mode?):', err); }
   }, []);
 
   const toggle = (key, label) => {

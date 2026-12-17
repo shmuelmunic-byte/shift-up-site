@@ -192,7 +192,7 @@ function PromptCard({ prompt }) {
       document.body.appendChild(ta);
       ta.focus();
       ta.select();
-      try { document.execCommand('copy'); } catch (_) { /* silent */ }
+      try { document.execCommand('copy'); } catch (err) { console.error('[FreePage] fallback copy failed:', err); }
       document.body.removeChild(ta);
       return Promise.resolve();
     };

@@ -597,7 +597,7 @@ export default function SocialPlanTab({ toast, onDrafts }) {
   const today = todayIL().iso;
   const say = (m, t) => (toast ? toast(m, t) : undefined);
 
-  const pickView = (v) => { setView(v); try { localStorage.setItem('sp-view', v); } catch { /* private mode */ } };
+  const pickView = (v) => { setView(v); try { localStorage.setItem('sp-view', v); } catch (err) { console.error('[SocialPlan] save view failed:', err); } };
 
   const [showAuto, setShowAuto] = useState(true);
   const autoAll = useMemo(() => allPosts.filter(isAuto), [allPosts]);

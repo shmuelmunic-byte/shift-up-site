@@ -244,7 +244,7 @@ export function HubProvider({ children }) {
         channel = rt.channel('hub-live');
         for (const t of HUB_TABLES) channel.on('postgres_changes', { event: '*', schema: 'public', table: t }, soon);
         channel.subscribe((status) => { if (!dead) setState((s) => ({ ...s, live: status === 'SUBSCRIBED' })); });
-      } catch { /* polling keeps working */ }
+      } catch (err) { console.error('[HubViews] realtime setup failed, polling keeps working:', err); }
     })();
 
     return () => {
@@ -310,7 +310,7 @@ export function HebrewDates() {
   let heb = '';
   try {
     heb = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { timeZone: TZ, day: 'numeric', month: 'long' }).format(now);
-  } catch { /* old browsers: civil date only */ }
+  } catch (err) { console.error('[HubViews] timezone format failed, civil date only:', err); }
   const civ = new Intl.DateTimeFormat('he-IL', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(now);
   return <span className="adm-dates">{civ}{heb ? ` · ${heb}` : ''}</span>;
 }
@@ -1368,7 +1368,7 @@ function FailedNotice({ failed }) {
   const dismiss = () => {
     const next = new Set([...gone, ...list.map((a) => a.id)]);
     setGone(next);
-    try { localStorage.setItem(DISMISSED_KEY, JSON.stringify([...next].slice(-50))); } catch { /* private mode */ }
+    try { localStorage.setItem(DISMISSED_KEY, JSON.stringify([...next].slice(-50))); } catch (err) { console.error('[HubViews] save dismissed failed:', err); }
   };
   const what = { task_done: 'בוצע', task_postpone: 'דחייה', task_add: 'משימה חדשה', task_irrelevant: 'לא רלוונטי', payment_received: 'תשלום שנכנס', stage_set: 'שינוי שלב', inbox_replied: 'עניתי', inbox_irrelevant: 'לא רלוונטי (לענות)' };
   return (

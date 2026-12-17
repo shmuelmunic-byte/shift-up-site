@@ -1,16 +1,35 @@
 <!doctype html>
 <html lang="he" dir="rtl">
   <head>
-    <!-- Google Tag Manager (also loads Clarity). Not loaded on internal pages
-         (/admin, /login) so the owner's dashboard use doesn't pollute Clarity/GA4
-         and client data isn't recorded. -->
-    <script>window.__internalPage=/^\/(admin|login)(\/|$)/.test(location.pathname);
-    if(!window.__internalPage)(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','GTM-PNGFB7HG');</script>
-    <!-- End Google Tag Manager -->
+    <!-- Tracking (GTM → Clarity, GA4, Meta Pixel) loads ONLY after the visitor clicks
+         "אישור" in the cookie banner (system checkup 17.12.2026, privacy amendment 13).
+         A returning visitor who already accepted loads it immediately.
+         Not loaded on internal pages (/admin, /login) for GTM/GA4, as before. -->
+    <script>
+      window.__internalPage=/^\/(admin|login)(\/|$)/.test(location.pathname);
+      window.__loadTracking=function(){
+        if(window.__trackingLoaded)return;window.__trackingLoaded=true;
+        var d=document,ins=function(src){var j=d.createElement('script');j.async=true;j.src=src;d.head.appendChild(j);};
+        window.dataLayer=window.dataLayer||[];
+        window.gtag=function(){window.dataLayer.push(arguments);};
+        if(!window.__internalPage){
+          window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+          ins('https://www.googletagmanager.com/gtm.js?id=GTM-PNGFB7HG');
+          ins('https://www.googletagmanager.com/gtag/js?id=G-RCGQNYG1V8');
+          window.gtag('js',new Date());window.gtag('config','G-RCGQNYG1V8');
+        }
+        !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+        n.queue=[];t=b.createElement(e);t.async=!0;
+        t.src=v;s=b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t,s)}(window,document,'script',
+        'https://connect.facebook.net/en_US/fbevents.js');
+        window.fbq('init','2151537265681503');window.fbq('track','PageView');
+      };
+      try{if(localStorage.getItem('shiftup_cookie_consent_v1')==='accepted')window.__loadTracking();}
+      catch(e){console.error('[consent] read failed, tracking stays off:',e);}
+    </script>
 
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -18,11 +37,7 @@
 
     <!-- A11y preferences bootstrap — applies saved accessibility prefs before React hydrates (prevents FOUC) -->
     <script>
-      (function(){try{var raw=localStorage.getItem('shiftup_a11y_prefs_v1');if(!raw)return;var p=JSON.parse(raw);var c=document.documentElement.classList;c.toggle('a11y-text-115',p.textSize===115);c.toggle('a11y-text-130',p.textSize===130);c.toggle('a11y-text-150',p.textSize===150);c.toggle('a11y-contrast',!!p.contrast);c.toggle('a11y-links',!!p.links);c.toggle('a11y-readable-font',!!p.readableFont);c.toggle('a11y-stop-motion',!!p.stopMotion);c.toggle('a11y-big-cursor',!!p.bigCursor);}catch(e){}})();
-    </script>
-    <!-- Cookie consent bootstrap — honor a prior "reject" before GA can send events -->
-    <script>
-      (function(){try{if(localStorage.getItem('shiftup_cookie_consent_v1')==='rejected'){window['ga-disable-G-RCGQNYG1V8']=true;}}catch(e){}})();
+      (function(){try{var raw=localStorage.getItem('shiftup_a11y_prefs_v1');if(!raw)return;var p=JSON.parse(raw);var c=document.documentElement.classList;c.toggle('a11y-text-115',p.textSize===115);c.toggle('a11y-text-130',p.textSize===130);c.toggle('a11y-text-150',p.textSize===150);c.toggle('a11y-contrast',!!p.contrast);c.toggle('a11y-links',!!p.links);c.toggle('a11y-readable-font',!!p.readableFont);c.toggle('a11y-stop-motion',!!p.stopMotion);c.toggle('a11y-big-cursor',!!p.bigCursor);}catch(e){console.error('[a11y] bootstrap failed:',e);}})();
     </script>
 
     <title>Shift Up | תוכנית שיווק כתובה, ועליה הקמפיין - שמואל מוניץ</title>
@@ -244,41 +259,16 @@
     }
     </script>
 
-    <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-RCGQNYG1V8"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      if (!window.__internalPage) gtag('config', 'G-RCGQNYG1V8');
-    </script>
 
     <!-- Fonts are self-hosted (see src/fonts.css + public/fonts) — filter-safe, no Google CDN dependency -->
     <link rel="preload" href="/fonts/8QINdiTajsj_87rMuMdKyqDgOOhLLA.woff2" as="font" type="font/woff2" crossorigin />
 
-    <!-- Meta Pixel Code -->
-    <script>
-      !function(f,b,e,v,n,t,s)
-      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-      n.queue=[];t=b.createElement(e);t.async=!0;
-      t.src=v;s=b.getElementsByTagName(e)[0];
-      s.parentNode.insertBefore(t,s)}(window, document,'script',
-      'https://connect.facebook.net/en_US/fbevents.js');
-      fbq('init', '2151537265681503');
-      fbq('track', 'PageView');
-    </script>
-    <!-- End Meta Pixel Code -->
     <!-- NOTE: The Meta Pixel <noscript><img> fallback was removed: Vite's HTML
          parser hangs (infinite loop) on an inline <img> with an external tracking
          URL. The JS pixel above covers all users with JavaScript enabled. -->
   </head>
   <body>
-    <!-- Google Tag Manager (noscript) -->
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNGFB7HG"
-    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-    <!-- End Google Tag Manager (noscript) -->
+    <!-- GTM noscript iframe removed 17.12.2026: without JS there is no consent banner, so no tracking -->
 
     <div id="root">
       <!-- Pre-render fallback for crawlers / no-JS: React replaces this on mount.

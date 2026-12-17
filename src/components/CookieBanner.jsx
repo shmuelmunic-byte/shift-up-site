@@ -6,20 +6,21 @@ import { useLocation } from 'react-router-dom';
    האתר משתמש ב-Google Analytics 4 וב-Meta Pixel. מוצגת הודעה עם בחירה
    מפורשת. "דחייה" מפעילה את דגל הביטול של GA4 ומסמנת סירוב.
 
-   מגבלה מתועדת ב-docs/COMPLIANCE.md: הסקריפטים נטענים כרגע ישירות מ-<head>
-   ב-index.html. חסימה מלאה לפני הסכמה מחייבת העברת האתחול לטעינה מותנית.
+   מ-17.12.2026: GTM (כולל Clarity), GA4 ופיקסל Meta לא נטענים בכלל עד
+   שהגולש לוחץ "אישור". הטוען יושב ב-index.html (window.__loadTracking),
+   וגולש חוזר שכבר אישר נטען מיד.
    ────────────────────────────────────────────────────────────────────────── */
 
 const STORAGE_KEY = 'shiftup_cookie_consent_v1';
 const GA_ID = 'G-RCGQNYG1V8';
 
 function readConsent() {
-  try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
+  try { return localStorage.getItem(STORAGE_KEY); } catch (err) { console.error('[CookieBanner] read consent failed:', err); return null; }
 }
 
 function applyRejection() {
   // GA4 opt-out — עוצר שליחת אירועים נוספים
-  try { window[`ga-disable-${GA_ID}`] = true; } catch { /* noop */ }
+  try { window[`ga-disable-${GA_ID}`] = true; } catch (err) { console.error('[CookieBanner] GA opt-out failed:', err); }
 }
 
 const TEXT = {
@@ -47,8 +48,9 @@ export default function CookieBanner() {
   }, []);
 
   const decide = (value) => {
-    try { localStorage.setItem(STORAGE_KEY, value); } catch { /* private mode */ }
+    try { localStorage.setItem(STORAGE_KEY, value); } catch (err) { console.error('[CookieBanner] save consent failed (private mode?):', err); }
     if (value === 'rejected') applyRejection();
+    if (value === 'accepted' && typeof window.__loadTracking === 'function') window.__loadTracking();
     setVisible(false);
   };
 

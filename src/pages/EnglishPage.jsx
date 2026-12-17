@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Lenis from 'lenis';
 import { supabase } from '../lib/supabase';
+import { Honeypot, isBot, checkName, checkPhone, checkMax } from '../lib/formGuard';
 import { useSiteLinks } from '../lib/useSiteLinks';
 import PageNav from '../components/PageNav';
 import Tied from '../content/Tied';
@@ -611,12 +612,16 @@ function EnLeadForm() {
   const [status, setStatus] = useState('idle'); // idle | sending | done | error
   const [touched, setTouched] = useState(false);
 
-  const valid = form.name.trim().length > 1 && /\d{7,}/.test(form.phone.replace(/\D/g, ''));
+  const [hp, setHp] = useState(''); // honeypot
+  const enErr = checkName(form.name, 'en') || checkPhone(form.phone, 'en')
+    || checkMax(form.business, 120, 'business', 'en') || checkMax(form.message, 1000, 'message', 'en');
+  const valid = !enErr;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setTouched(true);
     if (!valid || status === 'sending') return;
+    if (isBot(hp)) { setStatus('done'); return; } // bot: fake thanks, no save, no pixel
     setStatus('sending');
 
     // best-effort save; lead is also captured via WhatsApp regardless of DB result
@@ -633,7 +638,7 @@ function EnLeadForm() {
       setStatus('done');
     } catch (err) {
       // DB save failed (schema/RLS/offline) — don't lose the lead: push to WhatsApp prefilled
-      console.warn('[EnLeadForm] supabase insert failed, falling back to WhatsApp:', err?.message);
+      console.error('[EnLeadForm] supabase insert failed, falling back to WhatsApp:', err?.code, err?.message);
       enFireLead();
       setStatus('error');
     }
@@ -665,6 +670,7 @@ function EnLeadForm() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} noValidate>
+                <Honeypot value={hp} onChange={setHp} />
                 <div className="c-field">
                   <label htmlFor="en-lf-name">Full name *</label>
                   <input id="en-lf-name" type="text" value={form.name}
@@ -692,7 +698,7 @@ function EnLeadForm() {
                 </div>
 
                 {touched && !valid && (
-                  <p className="c-err" style={{ marginBottom: 12 }}>{nd('Please add a name and a valid phone so I can get back to you.')}</p>
+                  <p className="c-err" role="alert" style={{ marginBottom: 12 }}>{enErr}</p>
                 )}
 
                 <button type="submit" className="c-btn c-btn--full" disabled={status === 'sending'}>

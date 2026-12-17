@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { Honeypot, isBot, checkName, checkEmail } from '../lib/formGuard';
 
 /* ── /mail · רשימת המייל של Shift Up (S-271127-07, 2.12.2026) ─────────────
    שדה אחד (מייל) + תיבת הסכמה נפרדת לדיוור, לא מסומנת מראש (חוק הספאם),
@@ -29,6 +30,7 @@ export default function MailPage() {
   const [status, setStatus] = useState('idle'); // idle | sending | done | error
   const [giftReady, setGiftReady] = useState(false);
   const fired = useRef(false);
+  const [hp, setHp] = useState(''); // honeypot
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
@@ -37,11 +39,13 @@ export default function MailPage() {
     if (status !== 'done') return;
     fetch(GIFT_URL, { method: 'HEAD' })
       .then((r) => setGiftReady(r.ok && (r.headers.get('content-type') || '').includes('pdf')))
-      .catch(() => setGiftReady(false));
+      .catch((err) => { console.error('[MailPage] gift HEAD check failed:', err?.message); setGiftReady(false); });
   }, [status]);
 
-  const nameValid = name.trim().length >= 2;
-  const emailValid = EMAIL_RE.test(email.trim());
+  const nameMsg = checkName(name);
+  const emailMsg = checkEmail(email, { required: true });
+  const nameValid = !nameMsg;
+  const emailValid = !emailMsg && EMAIL_RE.test(email.trim());
   const valid = nameValid && emailValid && consent;
   const nameError = touched && !nameValid;
   const emailError = touched && !emailValid;
@@ -51,6 +55,7 @@ export default function MailPage() {
     e.preventDefault();
     setTouched(true);
     if (!valid || status === 'sending') return;
+    if (isBot(hp)) { setStatus('done'); return; } // בוט: תודה בלי שמירה ובלי פיקסל
     setStatus('sending');
     try {
       const { error } = await supabase.from('subscribers').insert({
@@ -71,7 +76,7 @@ export default function MailPage() {
       }
       setStatus('done');
     } catch (err) {
-      console.warn('[MailPage] insert failed:', err?.message);
+      console.error('[MailPage] insert failed:', err?.code, err?.message);
       setStatus('error');
     }
   };
@@ -115,13 +120,14 @@ export default function MailPage() {
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} noValidate className="c-form" aria-label="הרשמה לרשימת המייל">
+                    <Honeypot value={hp} onChange={setHp} />
                     <div className="c-field">
                       <label htmlFor="ml-name">שם פרטי *</label>
                       <input id="ml-name" name="first_name" type="text" autoComplete="given-name"
                         value={name} onChange={(e) => setName(e.target.value)}
                         className={nameError ? 'is-err' : ''} placeholder="איך לפנות אליך במייל?"
                         aria-invalid={nameError} aria-describedby={nameError ? 'ml-name-error' : undefined} />
-                      {nameError && <p id="ml-name-error" className="c-err">נא למלא שם (לפחות 2 תווים)</p>}
+                      {nameError && <p id="ml-name-error" className="c-err">{nameMsg}</p>}
                     </div>
 
                     <div className="c-field">
@@ -131,7 +137,7 @@ export default function MailPage() {
                         className={emailError ? 'is-err' : ''} style={{ direction: 'ltr', textAlign: 'right' }}
                         placeholder="name@example.com"
                         aria-invalid={emailError} aria-describedby={emailError ? 'ml-email-error' : undefined} />
-                      {emailError && <p id="ml-email-error" className="c-err">נא למלא כתובת מייל תקינה</p>}
+                      {emailError && <p id="ml-email-error" className="c-err">{emailMsg || 'נא למלא כתובת מייל תקינה'}</p>}
                     </div>
 
                     <div className="c-field">

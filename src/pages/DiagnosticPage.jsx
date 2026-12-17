@@ -4,6 +4,7 @@ import PageNav from '../components/PageNav';
 import Footer from '../components/Footer';
 import { nd } from '../content/heroCopy';
 import { CATS, SEG_LABEL, Q } from '../lib/auditQuestions';
+import { Honeypot, isBot, checkName, checkPhone, checkEmail, checkMax } from '../lib/formGuard';
 
 /* ═══════════════════════════════════════════════════════════════════════
    /audit — "אבחון שיווק ב-10 דקות"
@@ -319,7 +320,8 @@ export default function DiagnosticPage() {
 
   const [form, setForm] = useState({ name: '', business: '', email: '', phone: '' });
   const [consent, setConsent] = useState(false);
-  const [status, setStatus] = useState('idle'); // idle | sending | done
+  const [status, setStatus] = useState('idle'); // idle | sending | done | error
+  const [hp, setHp] = useState(''); // honeypot
   const [touched, setTouched] = useState(false);
   const savedRef = useRef(false); // מונע שמירה כפולה של תוצאה אנונימית
 
@@ -335,7 +337,7 @@ export default function DiagnosticPage() {
         if (typeof window.gtag === 'function') window.gtag('event', 'audit_from_share');
         if (typeof window.fbq === 'function') window.fbq('trackCustom', 'AuditFromShare');
       }
-    } catch { /* אין URLSearchParams */ }
+    } catch (err) { console.error('[Diagnostic] share-source check failed:', err); }
   }, []);
 
   const q = Q[cur];
@@ -461,7 +463,7 @@ export default function DiagnosticPage() {
     // ממתינים גם לפונטים וגם ללוגו לפני שמציירים, כדי שהתמונה תצא שלמה.
     const fontsReady = document.fonts && document.fonts.load
       ? Promise.all(['400 64px "Secular One"', '500 38px "Heebo"', '700 34px "Heebo"', '700 230px "Space Grotesk"']
-          .map((f) => document.fonts.load(f, 'אב 0'))).catch(() => null)
+          .map((f) => document.fonts.load(f, 'אב 0'))).catch((err) => { console.error('[Diagnostic] share-image fonts failed:', err); return null; })
       : Promise.resolve();
     Promise.all([fontsReady, loadShareLogo()]).then(([, logo]) => make(logo));
     return () => { cancelled = true; };
@@ -496,11 +498,11 @@ export default function DiagnosticPage() {
     if (blob && navigator.canShare) {
       const file = new File([blob], 'shift-up-אבחון-שיווק.png', { type: 'image/png' });
       if (navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], text: caption }); trackShare('native_image'); } catch { /* המשתמש ביטל */ }
+        try { await navigator.share({ files: [file], text: caption }); trackShare('native_image'); } catch (err) { if (err?.name !== 'AbortError') console.error('[Diagnostic] native image share failed:', err); }
         return;
       }
     }
-    if (navigator.share) { try { await navigator.share({ text: caption, url: shareUrl() }); trackShare('native_link'); } catch { /* בוטל */ } }
+    if (navigator.share) { try { await navigator.share({ text: caption, url: shareUrl() }); trackShare('native_link'); } catch (err) { if (err?.name !== 'AbortError') console.error('[Diagnostic] native link share failed:', err); } }
   };
   const downloadShareImg = () => {
     const c = shareCanvasRef.current; if (!c) return;
@@ -511,17 +513,24 @@ export default function DiagnosticPage() {
     trackShare('download_image');
   };
   const copyCaption = async () => {
-    try { await navigator.clipboard.writeText(shareCaption()); setCopied(true); setTimeout(() => setCopied(false), 2200); trackShare('copy_link'); } catch { /* דפדפן לא תומך */ }
+    try { await navigator.clipboard.writeText(shareCaption()); setCopied(true); setTimeout(() => setCopied(false), 2200); trackShare('copy_link'); } catch (err) { console.error('[Diagnostic] copy caption failed:', err); }
   };
 
-  const nameValid = form.name.trim().length > 1;
-  const phoneValid = /\d{7,}/.test(form.phone.replace(/\D/g, ''));
-  const valid = nameValid && phoneValid && consent;
+  const nameErr = checkName(form.name);
+  const phoneErr = checkPhone(form.phone);
+  const emailErr = checkEmail(form.email);
+  const bizErr = checkMax(form.business, 120, 'business');
+  const nameValid = !nameErr;
+  const phoneValid = !phoneErr;
+  const firstErr = nameErr || bizErr || emailErr || phoneErr;
+  const valid = !firstErr && consent;
 
   const submitLead = async (e) => {
     e.preventDefault();
     setTouched(true);
     if (!valid || status === 'sending' || !result) return;
+    // בוט מילא את השדה הנסתר: "תודה" בלי שמירה ובלי פיקסל
+    if (isBot(hp)) { setStatus('done'); return; }
     setStatus('sending');
 
     const leaksStr = result.leaks.length
@@ -543,13 +552,19 @@ export default function DiagnosticPage() {
       });
       if (error) throw error;
     } catch (err) {
-      // ליד לא נאבד — עדיין מציגים תודה; השמירה best-effort כמו בטופס הראשי
-      console.warn('[Diagnostic] supabase insert failed:', err?.message);
+      // תוקן 17.12: עד היום שגיאה נבלעה והגולש ראה "תודה" גם כשהליד לא נשמר.
+      // עכשיו: הודעה ברורה + ניסיון חוזר + וואטסאפ, ותודה ופיקסל רק אחרי שמירה שהצליחה
+      console.error('[Diagnostic] lead insert failed:', err?.code, err?.message);
+      setStatus('error');
+      return;
     }
     if (typeof window.fbq === 'function') window.fbq('track', 'Lead', { content_name: 'Marketing Audit' });
     if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { method: 'audit' });
     setStatus('done');
   };
+  const waFallback = () => 'https://wa.me/972534673151?text=' + encodeURIComponent(
+    `היי שמואל, עשיתי את אבחון השיווק${result ? ` (${result.pct}/100)` : ''} והשמירה באתר לא עברה\n` +
+    `שם: ${form.name.trim()}\nטלפון: ${form.phone.trim()}` + (form.business.trim() ? `\nעסק: ${form.business.trim()}` : ''));
 
   const gaugeColor = result ? (result.pct >= 70 ? 'var(--dg-green-ink)' : result.pct >= 45 ? 'var(--dg-warn-ink)' : 'var(--dg-danger-ink)') : 'var(--dg-green-ink)';
   const CIRC = 553;
@@ -723,6 +738,7 @@ export default function DiagnosticPage() {
                 <h2>התוצאה כבר שלך, <em>רוצה גם את 3 הצעדים <span className="c-nw">לתיקון?</span></em></h2>
                 <p className="dg-lead-p">{'אני עובר על התוצאה שלך, שולח לך 3 צעדים מדויקים לעסק שלך, ונדבר עליהם בשיחת היכרות קצרה בטלפון, בלי עלות'}</p>
                 <form onSubmit={submitLead} noValidate>
+                  <Honeypot value={hp} onChange={setHp} />
                   <div className="dg-field">
                     <label htmlFor="dg-name">שם מלא</label>
                     <input id="dg-name" type="text" value={form.name} placeholder="איך קוראים לך?"
@@ -754,11 +770,17 @@ export default function DiagnosticPage() {
                       </span>
                     </label>
                   </div>
-                  {touched && !nameValid && <p style={{ color: 'var(--dg-danger-ink)', fontSize: '.82rem', marginBottom: 8 }}>{nd('נא למלא שם.')}</p>}
-                  {touched && nameValid && !phoneValid && <p style={{ color: 'var(--dg-danger-ink)', fontSize: '.82rem', marginBottom: 8 }}>{nd('נא למלא מספר טלפון תקין.')}</p>}
-                  {touched && nameValid && phoneValid && !consent && <p style={{ color: 'var(--dg-danger-ink)', fontSize: '.82rem', marginBottom: 8 }}>{nd('יש לאשר את מדיניות הפרטיות כדי להמשיך.')}</p>}
+                  {touched && firstErr && <p role="alert" style={{ color: 'var(--dg-danger-ink)', fontSize: '.82rem', marginBottom: 8 }}>{firstErr}</p>}
+                  {touched && !firstErr && !consent && <p style={{ color: 'var(--dg-danger-ink)', fontSize: '.82rem', marginBottom: 8 }}>{nd('יש לאשר את מדיניות הפרטיות כדי להמשיך.')}</p>}
+                  {status === 'error' && (
+                    <div role="alert" style={{ border: '1px solid var(--dg-danger)', borderRadius: 10, padding: '12px 14px', marginBottom: 12, fontSize: '.9rem', lineHeight: 1.55 }}>
+                      <b style={{ color: 'var(--dg-danger-ink)' }}>הפרטים לא נשמרו</b><br />
+                      {'כנראה תקלה רגעית בחיבור, אפשר ללחוץ שוב על הכפתור, או לשלוח לי את הפרטים ישירות '}
+                      <a href={waFallback()} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--dg-green-ink)', fontWeight: 600 }}>בוואטסאפ</a>
+                    </div>
+                  )}
                   <button type="submit" className="dg-btn dg-btn-primary" disabled={status === 'sending'}>
-                    {status === 'sending' ? 'שולח…' : 'שלח לי את 3 הצעדים ←'}
+                    {status === 'sending' ? 'שולח…' : status === 'error' ? 'לנסות שוב ←' : 'שלח לי את 3 הצעדים ←'}
                   </button>
                   <p className="dg-consent">{'אין חובה, משאירים פרטים רק אם רוצים שאחזור, בלי ספאם, ואפשר להסיר בכל רגע'}</p>
                   <p className="dg-consent" style={{ marginTop: 6 }}>{'התוצאות נשמרות אנונימית לצורך סטטיסטיקה, כדי שאדע איפה עסקים נתקעים, בלי שם, בלי טלפון ובלי קשר אליך'}</p>
