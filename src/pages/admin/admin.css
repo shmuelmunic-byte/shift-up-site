@@ -1876,6 +1876,24 @@ button.hub-check:hover::after { opacity: 0.5; }
   .cn-done { padding-inline-start: calc(4.6em + 12px); }
 }
 /* 5.6: שורת התקציר במסך "היום" */
+.cn-text { margin-top: 4px; font-size: 0.88rem; }
+.cn-text summary { cursor: pointer; color: var(--brand-prime); min-height: 32px; display: inline-flex; align-items: center; }
+.cn-text p { margin: 4px 0 2px; white-space: pre-wrap; line-height: 1.55; color: var(--text-secondary); border-inline-start: 3px solid var(--ad-surface-2); padding-inline-start: 10px; }
+.cn-wk-go { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding-top: 10px; }
+.cn-wk-go .hub-act { min-height: 44px; padding-inline: 20px; }
+@media (max-width: 640px) { .cn-wk-go .hub-act { width: 100%; } }
+.sc-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.sc { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.9rem; min-width: 560px; }
+.sc th, .sc td { padding: 8px 10px; text-align: start; vertical-align: top; border-bottom: 1px solid var(--ad-surface-2); }
+.sc thead th { font-size: 0.78rem; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
+.sc tbody th { font-weight: 700; min-width: 9.5em; }
+.sc-sub { display: block; font-size: 0.75rem; font-weight: 400; color: var(--text-muted); }
+.sc-none { color: var(--text-muted); font-size: 0.8rem; }
+.sc-d { margin-inline-start: 6px; font-size: 0.8rem; direction: ltr; unicode-bidi: isolate; }
+.sc-d[data-sign="up"] { color: #0d6b45; }
+.sc-d[data-sign="down"] { color: var(--ad-danger); }
+.sc-d[data-sign="flat"] { color: var(--text-muted); }
+.sc-goal b { color: var(--brand-prime); }
 .cn-strip { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; margin: 4px 0 10px; padding: 8px 12px; border: 0; border-inline-start: 4px solid var(--brand-prime); background: var(--ad-brand-soft); color: var(--text-primary); font: inherit; font-size: 0.95rem; text-align: start; cursor: pointer; }
 .cn-strip:hover { background: var(--ad-surface-2); }
 .cn-strip-go { margin-inline-start: auto; color: var(--brand-prime); font-weight: 700; }

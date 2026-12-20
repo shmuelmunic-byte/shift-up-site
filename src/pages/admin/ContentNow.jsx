@@ -2,6 +2,7 @@
 // שלוש רשימות: מחכה לך · עולה היום · עבר המועד (עלה? כן/לא). כל פריט מופיע פעם אחת, בחלק הכי דחוף.
 // מקור: hub_metrics key='content', נכתב ע"י hub-sync.mjs מהפלט של content_overdue.py --json (לוח_תוכן.md במרכז).
 // כן/לא → hub_actions content_posted / content_not_posted → hub-sync מריץ content_overdue.py --answer ומעדכן את הלוח.
+// "לאשר את השבוע" → content_week_approve [[P-ID, טביעה]] → content_overdue.py --approve-week (רק אם הטביעה לא השתנתה).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 
@@ -38,7 +39,7 @@ export function useContent() {
 
 export function contentCounts(d) {
   if (!d) return { approve: 0, upload: 0, overdue: 0, prep: 0, total: 0 };
-  const all = [...(d.up || []), ...(d.waiting || [])];
+  const all = [...(d.up || []), ...(d.waiting || []), ...(d.week?.items || [])];
   const approve = all.filter((x) => x.action === 'לאשר').length;
   const upload = (d.up || []).filter((x) => x.action === 'להעלות').length;
   const uploadLater = (d.waiting || []).filter((x) => x.action === 'להעלות').length;
@@ -128,13 +129,116 @@ function Sec({ title, n, hint, children }) {
   );
 }
 
+// שלב 3 (20.12): אישור שבועי אחד במקום אישור לכל פריט. הטביעה שהוצגה נשלחת, והמחשב מאשר רק אם התוכן לא השתנה מאז
+function WeekApprove({ week, today, onDone }) {
+  const [st, setSt] = useState(null); // null | 'sending' | 'wait' | 'err'
+  const [err, setErr] = useState('');
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
+  const items = week?.items || [];
+  if (!items.length) return null;
+  const ok = items.filter((it) => it.print && !it.problem);
+  const send = async () => {
+    setSt('sending'); setErr('');
+    const { data, error } = await supabase.from('hub_actions')
+      .insert({ kind: 'content_week_approve', target_id: `${week.from}..${week.until}`, payload: { items: ok.map((it) => [it.id, it.print]) } })
+      .select('id').single();
+    if (error) { setSt('err'); setErr(error.message); return; }
+    setSt('wait');
+    for (let i = 0; i < 40 && alive.current; i++) {
+      await new Promise((r) => setTimeout(r, 3000));
+      const a = await supabase.from('hub_actions').select('status,error').eq('id', data.id).single();
+      const s = a.data?.status;
+      if (s === 'applied') { if (alive.current) setSt(null); onDone?.(); return; }
+      if (s === 'failed') { if (alive.current) { setSt('err'); setErr(a.data.error || 'נכשל'); } return; }
+    }
+    if (alive.current) { setSt('err'); setErr('הסנכרון במחשב לא ענה עדיין. האישור יירשם כשהוא ירוץ'); }
+  };
+  return (
+    <Sec title="לאשר את השבוע" n={items.length} hint={`עד ${fmtDay(week.until, today)} · אישור אחד לכולם`}>
+      <ul className="hub-rows">
+        {items.map((it) => (
+          <li key={it.id} className="hub-row cn-row cn-wk" data-tone="approve">
+            <div className="hub-row-line cn-line">
+              <span className="cn-when">
+                <span className="cn-day">{fmtDay(it.date, today)}</span>
+                {it.time && it.time !== '-' && <span className="cn-hm">{it.time}</span>}
+              </span>
+              <span className="cn-body">
+                <span className="main">{it.hook && it.hook !== '-' ? it.hook : it.id}</span>
+                <span className="cn-sub">{[it.platform, it.format !== '-' ? it.format : null].filter(Boolean).join(' · ')}<span className="cn-id-sep"> · </span><span className="cn-id">{it.id}</span></span>
+                {it.problem
+                  ? <span className="cn-err">לא ייכלל: {it.problem}</span>
+                  : it.text && <details className="cn-text"><summary>הטקסט</summary><p>{it.text}</p></details>}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="cn-wk-go">
+        {st === 'err' && <span className="cn-err">{err}</span>}
+        {st === 'wait'
+          ? <span className="cn-done">נשלח · הלוח במחשב מתעדכן…</span>
+          : <button type="button" className="hub-act hub-act-main" disabled={!ok.length || st === 'sending'} onClick={send}>
+              {ok.length === items.length ? `מאשר את כל ${ok.length}` : `מאשר ${ok.length} מתוך ${items.length}`}
+            </button>}
+      </div>
+    </Sec>
+  );
+}
+
+// שלב 5 (20.12): כרטיס ציונים שבועי לפי ערוץ, מ-scorecard.py במחשב. רק מדידות אמיתיות: חסר = "לא נמדד", לא אפס
+function ddmm(iso) { return iso ? `${+iso.slice(8, 10)}.${+iso.slice(5, 7)}` : ''; }
+function ScoreCell({ ch, w }) {
+  if (w.value == null) return <td className="sc-none">לא נמדד</td>;
+  const d = w.delta;
+  const partial = w.days_measured != null && w.days_measured < w.days;
+  return (
+    <td>
+      <b>{w.value.toLocaleString('he-IL')}</b>
+      {d != null && <span className="sc-d" data-sign={d > 0 ? 'up' : d < 0 ? 'down' : 'flat'}>{d > 0 ? `+${d}` : d}</span>}
+      {w.plan != null && <span className="sc-sub">תוכנית {w.plan}</span>}
+      {partial && <span className="sc-sub">{w.days_measured}/{w.days} ימים</span>}
+    </td>
+  );
+}
+function Scorecard({ sc }) {
+  if (!sc) return null;
+  if (sc.error) return <p className="hub-err cn-errline">כרטיס הציונים לא נבנה: {sc.error}</p>;
+  const order = ['ig', 'group', 'linkedin', 'inquiries'];
+  return (
+    <Sec title="כרטיס ציונים שבועי" hint="שבוע = ראשון עד שבת · רק מדידות אמיתיות">
+      <div className="sc-wrap">
+        <table className="sc">
+          <thead><tr><th scope="col">ערוץ</th>{sc.weeks.map((w) => <th key={w} scope="col">{ddmm(w)}</th>)}<th scope="col">קצב נדרש</th></tr></thead>
+          <tbody>
+            {order.map((k) => {
+              const ch = sc.channels?.[k];
+              if (!ch) return null;
+              if (ch.error) return <tr key={k}><th scope="row">{ch.name}</th><td colSpan={sc.weeks.length + 1} className="cn-err">{ch.error}</td></tr>;
+              const g = ch.goal;
+              return (
+                <tr key={k}>
+                  <th scope="row">{ch.name}{ch.last && <span className="sc-sub">אחרון {ch.last.value} · {ddmm(ch.last.date)}</span>}</th>
+                  {ch.weeks.map((w) => <ScoreCell key={w.week} ch={ch} w={w} />)}
+                  <td className="sc-goal">{g ? <><b>{Math.round(g.pace_needed_now)}</b><span className="sc-sub">בשבוע ל-{g.target.toLocaleString('he-IL')} עד {ddmm(g.by)}</span></> : <span className="sc-none">-</span>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </Sec>
+  );
+}
+
 export default function ContentNow({ toast }) {
   const { data, at, error, loading, reload } = useContent();
   if (loading) return <div className="hub-skel" style={{ height: 22, width: '60%', margin: '14px 0' }} aria-label="טוען" />;
   if (error) return <p className="hub-err cn-errline">אזור התוכן לא נטען: {error}</p>;
-  const { today, up = [], waiting = [], overdue = [] } = data;
+  const { today, up = [], waiting = [], overdue = [], week, scorecard } = data;
   const hm = nowHm();
-  const empty = !up.length && !waiting.length && !overdue.length;
+  const empty = !up.length && !waiting.length && !overdue.length && !(week?.items || []).length;
   return (
     <div className="cn">
       <div className="cn-head">
@@ -142,6 +246,7 @@ export default function ContentNow({ toast }) {
         <span className="cn-stamp">מלוח התוכן במחשב · עודכן {fmtTs(at)}</span>
       </div>
       {empty && <p className="hub-empty">אין משהו שמחכה לך</p>}
+      <WeekApprove week={week} today={today} onDone={reload} />
       {waiting.length > 0 && (
         <Sec title="מחכה לך" n={waiting.length}>
           <ul className="hub-rows">{waiting.map((it) => <Item key={it.id} it={it} today={today} />)}</ul>
@@ -163,6 +268,7 @@ export default function ContentNow({ toast }) {
           </ul>
         </Sec>
       )}
+      <Scorecard sc={scorecard} />
     </div>
   );
 }
