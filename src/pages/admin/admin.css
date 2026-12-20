@@ -1857,7 +1857,7 @@ button.hub-check:hover::after { opacity: 0.5; }
 .cn-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cn-row .main { white-space: normal; line-height: 1.4; }
 .cn-sub { color: var(--text-muted); font-size: 0.82rem; overflow-wrap: anywhere; }
-.cn-id { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+.cn-id { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
 .cn-verb { display: inline-block; margin-inline-end: 8px; padding: 0 7px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; line-height: 1.6; vertical-align: 1px; white-space: nowrap; background: var(--text-primary); color: var(--ad-bg); }
 .cn-row[data-tone="approve"] .cn-verb { background: var(--brand-prime); color: var(--ad-on-brand); }
 .cn-row[data-tone="ask"] .cn-verb { background: var(--ad-warn); color: #fff; }
@@ -1870,6 +1870,7 @@ button.hub-check:hover::after { opacity: 0.5; }
 .cn-errline { margin: 10px 0 18px; }
 @media (max-width: 599px) {
   .cn-line { flex-wrap: wrap; }
+  .cn-id, .cn-id-sep { display: none; }
   .cn-acts { width: 100%; padding-inline-start: calc(4.6em + 12px); }
   .cn-acts .hub-act { flex: 1; min-height: 44px; }
   .cn-done { padding-inline-start: calc(4.6em + 12px); }

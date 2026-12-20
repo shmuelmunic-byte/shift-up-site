@@ -79,7 +79,7 @@ function Item({ it, today, past, children, pending }) {
         </span>
         <span className="cn-body">
           <span className="main"><span className="cn-verb">{it.action}</span>{it.hook && it.hook !== '-' ? it.hook : it.id}</span>
-          <span className="cn-sub">{sub}{sub ? ' · ' : ''}{it.state}{it.owner && it.owner !== '-' ? ` · ${it.owner}` : ''} · <span className="cn-id">{it.id}</span></span>
+          <span className="cn-sub">{sub}{sub ? ' · ' : ''}{it.state}{it.owner && it.owner !== '-' ? ` · ${it.owner}` : ''}<span className="cn-id-sep"> · </span><span className="cn-id">{it.id}</span></span>
         </span>
         {children}
       </div>
