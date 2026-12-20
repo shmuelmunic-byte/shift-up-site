@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createClient } from '@supabase/supabase-js';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
+import { ContentStrip } from './ContentNow';
 
 /* Stage 3: "Today" + active client files. Stage 4: light actions.
    All hub_* tables are small (tens of rows), so they load once into one shared
@@ -941,6 +942,7 @@ export function TodayView({ newLeads = 0, onGo }) {
         {closed ? <ClosedDay c={c} /> : <OneThing c={c} onCard={setOpenId} />}
         <Progress c={c} />
       </div>
+      <ContentStrip onGo={() => onGo?.('social')} />
       <ul className="hub-tiles h2-tiles" aria-label="הכי דחוף">
         {tiles.filter((t) => t.size === 'big').map((t) => <Tile key={t.key} t={t} i={tiles.indexOf(t)} onOpen={openQ} />)}
       </ul>

@@ -5,6 +5,7 @@ import { TodayView, ClientsView, SyncBar, HebrewDates, HubProvider, HubSearch } 
 import GroupsTab from './admin/GroupsTab';
 import MetricsTab from './admin/MetricsTab';
 import SocialPlanTab from './admin/SocialPlanTab';
+import ContentNow, { useContent, contentCounts } from './admin/ContentNow';
 import ActivitiesTab from './admin/ActivitiesTab';
 import './admin/admin.css';
 import { CATS, SEG_LABEL, Q } from '../lib/auditQuestions';
@@ -1264,7 +1265,7 @@ function Ico({ n }) {
 const SECTIONS = [
   { id: 'today',   label: 'היום',          icon: 'home' },
   { id: 'clients', label: 'לקוחות',        icon: 'users' },
-  { id: 'social',  label: 'תוכנית חודשית', short: 'תוכנית', icon: 'cal' },
+  { id: 'social',  label: 'תוכן', short: 'תוכן', icon: 'cal' },
   { id: 'metrics', label: 'מדדים',         icon: 'chart' },
   { id: 'leads',   label: 'לידים מהאתר',   short: 'לידים', icon: 'inbox' },
   { id: 'site',    label: 'תוכן האתר',     icon: 'globe', manage: true },
@@ -1331,13 +1332,16 @@ export default function AdminPage() {
   const [toast, setToast] = useState(null);
   const [newLeads, setNewLeads] = useState(0);
   const [isAdmin, setIsAdmin] = useState(null);
-  const [socialDrafts, setSocialDrafts] = useState(0);
+  const [, setSocialDrafts] = useState(0); // 20.12: המונה בתפריט עבר ללוח התוכן (contentN)
   const [moreOpen, setMoreOpen] = useState(false);
+  const content = useContent();
+  const contentN = contentCounts(content.data).total;
   const navigate = useNavigate();
 
   const tab = params.get('t');
   // old links (?s=leads&t=groups) land on the poster's own section
-  const raw = params.get('s') === 'leads' && tab === 'groups' ? 'groups' : params.get('s');
+  // 20.12: "תוכן" = הלשונית social (קישור האפיון ?s=content ממשיך לעבוד)
+  const raw = params.get('s') === 'leads' && tab === 'groups' ? 'groups' : params.get('s') === 'content' ? 'social' : params.get('s');
   const section = SECTIONS.some(s => s.id === raw) ? raw : 'today';
   const go = (s, t) => { setMoreOpen(false); setParams(t ? { s, t } : { s }, { replace: true }); };
 
@@ -1394,7 +1398,7 @@ export default function AdminPage() {
   if (section === 'today') body = <TodayView newLeads={newLeads} onGo={(s) => go(s)} />;
   if (section === 'clients') body = <ClientsView />;
   if (section === 'metrics') body = <MetricsTab />;
-  if (section === 'social') body = <SocialPlanTab toast={showToast} onDrafts={setSocialDrafts} />;
+  if (section === 'social') body = <><ContentNow toast={showToast} /><h2 className="cn-title" style={{ margin: '4px 0 10px' }}>תוכנית חודשית</h2><SocialPlanTab toast={showToast} onDrafts={setSocialDrafts} /></>;
   if (section === 'groups') body = <GroupsTab toast={showToast} />;
   if (section === 'activities') body = <ActivitiesTab toast={showToast} />;
   if (section === 'leads') {
@@ -1419,7 +1423,7 @@ export default function AdminPage() {
   const title = section === 'today' ? greeting() : SECTIONS.find(s => s.id === section).label;
   const count = (id) => {
     if (id === 'leads' && newLeads > 0) return <span className="adm-count" data-urgent="">{newLeads}</span>;
-    if (id === 'social' && socialDrafts > 0) return <span className="adm-count" aria-label={`${socialDrafts} מחכים לאישור`}>{socialDrafts}</span>;
+    if (id === 'social' && contentN > 0) return <span className="adm-count" aria-label={`${contentN} מחכים לך בתוכן`}>{contentN}</span>;
     return null;
   };
   const navBtn = (s) => (
