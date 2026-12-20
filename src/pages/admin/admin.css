@@ -1889,7 +1889,8 @@ button.hub-check:hover::after { opacity: 0.5; }
 .sc tbody th { font-weight: 700; min-width: 9.5em; }
 .sc-sub { display: block; font-size: 0.75rem; font-weight: 400; color: var(--text-muted); }
 .sc-none { color: var(--text-muted); font-size: 0.8rem; }
-.sc-d { margin-inline-start: 6px; font-size: 0.8rem; direction: ltr; unicode-bidi: isolate; }
+.sc-d { display: block; font-size: 0.75rem; }
+.sc-d bdi { direction: ltr; unicode-bidi: isolate; font-weight: 700; }
 .sc-d[data-sign="up"] { color: #0d6b45; }
 .sc-d[data-sign="down"] { color: var(--ad-danger); }
 .sc-d[data-sign="flat"] { color: var(--text-muted); }

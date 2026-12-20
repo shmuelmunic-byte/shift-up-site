@@ -196,7 +196,7 @@ function ScoreCell({ ch, w }) {
   return (
     <td>
       <b>{w.value.toLocaleString('he-IL')}</b>
-      {d != null && <span className="sc-d" data-sign={d > 0 ? 'up' : d < 0 ? 'down' : 'flat'}>{d > 0 ? `+${d}` : d}</span>}
+      {d != null && <span className="sc-d" data-sign={d > 0 ? 'up' : d < 0 ? 'down' : 'flat'}>{d === 0 ? 'בלי שינוי' : <><bdi>{d > 0 ? `+${d}` : `${d}`}</bdi> בשבוע</>}</span>}
       {w.plan != null && <span className="sc-sub">תוכנית {w.plan}</span>}
       {partial && <span className="sc-sub">{w.days_measured}/{w.days} ימים</span>}
     </td>
