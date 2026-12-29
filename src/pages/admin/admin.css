@@ -1898,3 +1898,27 @@ button.hub-check:hover::after { opacity: 0.5; }
 .cn-strip { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; margin: 4px 0 10px; padding: 8px 12px; border: 0; border-inline-start: 4px solid var(--brand-prime); background: var(--ad-brand-soft); color: var(--text-primary); font: inherit; font-size: 0.95rem; text-align: start; cursor: pointer; }
 .cn-strip:hover { background: var(--ad-surface-2); }
 .cn-strip-go { margin-inline-start: auto; color: var(--brand-prime); font-weight: 700; }
+
+/* 29.12: three cards by urgency and importance */
+.h2-pri { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 16px; align-items: start; }
+@media (min-width: 1200px) { .h2-pri { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.h2-pri-card { --p: var(--ad-line-strong); min-width: 0; padding-bottom: 8px; background: var(--ad-surface); border: 1px solid var(--ad-line); border-top: 4px solid var(--p); border-radius: var(--ad-r); box-shadow: var(--ad-sh); }
+.h2-pri-card[data-p='1'] { --p: var(--ad-danger); }
+.h2-pri-card[data-p='2'] { --p: var(--ad-accent); }
+.h2-pri-card > h2 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 18px 10px; font-family: var(--font-head); font-size: 1.1rem; font-weight: 400; }
+.h2-pri-card > h2 .n { font-size: 0.8rem; font-weight: 500; line-height: 1.6; padding: 0 8px; border-radius: 99px; color: var(--text-secondary); background: var(--ad-sunken); }
+.h2-pri-card[data-p='1'] > h2 .n { color: var(--ad-danger); background: var(--ad-danger-bg); }
+.h2-pri-hint { margin-inline-start: auto; font-family: var(--font-body, inherit); font-size: 0.8rem; color: var(--text-muted); }
+.h2-pri-card > .hub-empty { padding: 8px 18px 12px; }
+.h2 > .h2-nextcal { margin: 0 0 16px; }
+/* a card in three columns is as narrow as a phone, so its rows wrap like on a phone */
+@media (min-width: 1200px) {
+  .h2-pri .hub-row .main { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4; }
+  .h2-pri .hub-row .hub-row-line { flex-wrap: wrap; row-gap: 0; }
+  .h2-pri .hub-row .hub-row-btn { flex: 1 1 55%; }
+  .h2-pri .hub-row .hub-row-line::after { content: ''; order: 4; flex-basis: 100%; height: 0; }
+  .h2-pri .hub-row .hub-row-line > .hub-cat:not([data-bare]) { order: 5; padding: 1px 9px; margin: -4px 0 8px; }
+  .h2-pri .hub-row .hub-row-line > .meta { order: 6; flex: 0 1 auto; padding: 0 0 8px; margin-top: -4px; }
+}
+/* the tag line sits below the action buttons, never under them */
+.h2 .h2-pri .hub-row .hub-row-line > .hub-cat:not([data-bare]), .h2 .h2-pri .hub-row .hub-row-line > .meta { margin-top: 4px; }

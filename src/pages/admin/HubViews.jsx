@@ -51,6 +51,30 @@ const PREP_RE = /הכנה|להכין|הכנת|לפני השיחה|לפני הפ�
 const isFixed = (t) => { const s = `${t.title || ''} ${t.owner || ''}`; return FIXED_RE.test(s) && !PREP_RE.test(t.title || ''); };
 const goalOf = (t) => (t.due ? (isFixed(t) ? t.due : workdaysBefore(t.due, GOAL_DAYS)) : null);
 /* one meta line: past the deadline (red), past the target (amber), target today, or "finish by" */
+/* 29.12 (Shmuel): the home screen always sorts his work into three cards, by urgency and importance.
+   1 = דחוף מאוד, 2 = חשוב, 3 = אפשר לדחות. "⚡1" / "⚡2" / "⚡3" in the due cell of משימות_תיק.md overrides the rule. */
+const PRIORITY_RE = /⚡\s*([123])/;
+const MONEY_LATE_DAYS = 14;
+function taskPriority(t, today) {
+  const manual = PRIORITY_RE.exec(t.due_text || '');
+  if (manual) return +manual[1];
+  const note = t.status_note || '';
+  if (/^⏸/.test(note)) return 3;
+  if (t.due && t.due <= addDays(today, 1)) return 1;
+  if (t.due && t.due <= addDays(today, 7)) return 2;
+  if (!t.due && (t.file?.k || /ממתין לאישור שמואל/.test(note))) return 2;
+  return 3;
+}
+/* inside the cards: one plain date, so it never argues with the card's title */
+function cardMeta(t, today) {
+  if (!t.due) return { meta: null };
+  const n = daysBetween(t.due, today);
+  if (n > 0) return { meta: n === 1 ? 'היה אתמול' : `באיחור ${daysWord(n)}`, metaTone: 'late' };
+  if (n === 0) return { meta: 'היום', metaTone: 'now' };
+  return { meta: t.due === addDays(today, 1) ? 'מחר' : `עד ${fmtShortDate(t.due)}` };
+}
+/* his own step with a date, even when it is marked ⏳ (a call to make if the lead didn't call back) */
+const isMyDated = (t) => !!t.due && SELF_RE.test(String(t.owner || '').split('→').map((x) => x.trim()).find((x) => x && !/✅/.test(x)) || '');
 function deadlineMeta(t, today) {
   if (!t.due) return { meta: null };
   const g = goalOf(t);
@@ -640,7 +664,7 @@ function useComputed() {
     const collect = d.hub_collect.filter((x) => x.status === 'open').sort((a, b) => String(a.since).localeCompare(String(b.since)));
     /* a payment already listed under "money to collect" isn't repeated under "waiting for client" */
     const payClients = new Set(collect.map((x) => x.client_id).filter(Boolean));
-    const waiting = open.filter((t) => isClientSide(t) && t.since && t.since <= addDays(today, -3))
+    const waiting = open.filter((t) => isClientSide(t) && !isMyDated(t) && t.since && t.since <= addDays(today, -3))
       .filter((t) => !(payClients.has(t.client_id) && /תשלום|דרישה|מקדמה/.test(t.title || '')))
       .sort((a, b) => a.since.localeCompare(b.since));
     const stuck = mine.filter((t) => t.since && !due.includes(t)).sort((a, b) => a.since.localeCompare(b.since))[0] || null;
@@ -677,14 +701,10 @@ function useComputed() {
        and the next task becomes "the one thing". "Undo" on the toast brings it back */
     const GONE = ['task_done', 'task_irrelevant', 'output_approve', 'task_postpone'];
     const gone = (t) => GONE.includes(pending.get(t.id)?.kind);
-    const dueLive = due.filter((t) => !gone(t));
 
-    /* "the one thing": a call about to start beats everything, then the oldest
-       overdue task, then a client/lead waiting for an answer, then today's calls */
+    /* "the one thing": a call about to start beats everything, then the top of "דחוף מאוד", then of "חשוב", then today's calls */
     const soonCall = timed.find((e) => { const t = new Date(e.starts_at).getTime(); return t > now - 30 * 60000 && t < now + 90 * 60000; });
     const nextCall = timed.find((e) => new Date(e.starts_at).getTime() > now);
-    const hotReply = replies.find((r) => r.priority >= 3);
-    const clientReply = replies.find((r) => rank(r.client_id) === 0);
     let one = null;
     const callOne = (e) => ({ text: clean(e.title), why: `ביומן ב-${fmtTime(e.starts_at)}`, phone: clients.get(e.client_id)?.phone, prep: e.prep_pdf, clientId: e.client_id });
     const taskOne = (t) => {
@@ -692,13 +712,19 @@ function useComputed() {
       return { text: clean(t.title), why: [clientName(t.client_id), dm.meta].filter(Boolean).join(' · '), late: dm.metaTone === 'late', task: t, clientId: t.client_id };
     };
     const replyOne = (r, name) => ({ text: `לענות ל${name}`, why: previewText(r.preview), phone: r.phone, clientId: r.client_id, replyId: r.id });
+    /* 29.12: the three cards. Tasks that are his (or a file waiting for his OK), unanswered messages and open money */
+    const buckets = { 1: [], 2: [], 3: [] };
+    [...new Set([...mine, ...approvals, ...open.filter(isMyDated)])].filter((t) => !gone(t))
+      .forEach((t) => buckets[taskPriority(t, today)].push({ k: t.id, t, rk: rank(t.client_id), at: t.due || '9999' }));
+    replies.forEach((r) => buckets[r.client_id ? 1 : 2].push({ k: r.id, r, rk: rank(r.client_id), at: today }));
+    collect.forEach((x) => buckets[daysBetween(x.since, today) > MONEY_LATE_DAYS ? 1 : 2].push({ k: x.id, x, rk: rank(x.client_id), at: today }));
+    Object.values(buckets).forEach((l) => l.sort((a, b) => a.rk - b.rk || a.at.localeCompare(b.at)));
+    const top = [...buckets[1], ...buckets[2]].find((i) => i.t || i.r);
+
     if (soonCall) one = callOne(soonCall);
-    else if (dueLive[0] && rank(dueLive[0].client_id) === 0) one = taskOne(dueLive[0]);
-    else if (clientReply) one = replyOne(clientReply, clientName(clientReply.client_id));
-    else if (dueLive[0]) one = taskOne(dueLive[0]);
-    else if (hotReply) one = replyOne(hotReply, clientName(hotReply.client_id) || fmtPhone(hotReply.contact_name));
+    else if (top?.t) one = taskOne(top.t);
+    else if (top?.r) one = replyOne(top.r, clientName(top.r.client_id) || fmtPhone(top.r.contact_name));
     else if (nextCall) one = callOne(nextCall);
-    else if (replies[0]) one = replyOne(replies[0], fmtPhone(replies[0].contact_name));
 
     /* 13.11 (B1): what Shmuel approved or marked done in the last 24h, with "החזר לאישור" (12.11: "אישרתי בטעות") */
     const recentOk = [];
@@ -780,7 +806,7 @@ function useComputed() {
     const reachMore = reach.filter((r) => !r.client_id || !silentIds.has(r.client_id));
 
     return { now, today, clients, clientName, rank, calls, linked, replies, reach, due, dueAll, proposed, approvals, waiting, collect, collectAll: d.hub_collect, stuck, goal, week, replyMin, upcoming, one, agents, soonMine, noDateMine, tasks: d.hub_tasks, events: d.hub_events, pending, added, failed, recentOk, reopening,
-      gone, catFor, doneToday, weekDone, leftToday, nextDay, tomorrowN, nextEvent, crm, silent, reachMore };
+      gone, catFor, doneToday, weekDone, leftToday, nextDay, tomorrowN, nextEvent, crm, silent, reachMore, buckets };
   }, [hub?.data, today, now]);
 }
 
@@ -849,14 +875,47 @@ function Tile({ t, i, onOpen }) {
    Top to bottom: what was closed today (a number and a bar), the one thing, up to 4 more for today,
    closed today, and everything else folded with a count. On a wide screen "closed today" is a side column.
    The cards and the queues (?q=key) are still here, inside the last fold. */
-function todayItems(c) {
-  const oneId = c.one?.task?.id;
-  const out = [];
-  for (const rk of [0, 1, 2]) { // clients, then leads and follow-ups, then Shift Up's own work
-    c.dueAll.filter((t) => t.id !== oneId && c.rank(t.client_id) === rk && !c.gone(t)).forEach((t) => out.push({ k: t.id, t }));
-    c.replies.filter((r) => r.id !== c.one?.replyId && c.rank(r.client_id) === rk).forEach((r) => out.push({ k: r.id, r }));
-  }
-  return out;
+const PRIORITY_CARDS = [
+  { p: 1, title: 'דחוף מאוד', hint: 'היום או מחר', empty: 'אין שום דבר דחוף', show: 5 },
+  { p: 2, title: 'חשוב', hint: 'השבוע', empty: 'אין משהו חשוב שמחכה', show: 5 },
+  { p: 3, title: 'אפשר לדחות', hint: 'בלי לחץ', empty: 'אין מה לדחות', show: 3 },
+];
+const cardItems = (c, p) => c.buckets[p].filter((i) => !(i.t && i.t.id === c.one?.task?.id) && !(i.r && i.r.id === c.one?.replyId));
+
+function PriorityCard({ card, c }) {
+  const [more, setMore] = useState(false);
+  const items = cardItems(c, card.p);
+  const shown = more ? items : items.slice(0, card.show);
+  return (
+    <section className="h2-pri-card" data-p={card.p} aria-labelledby={`s-pri-${card.p}`}>
+      <h2 id={`s-pri-${card.p}`}>{card.title} <span className="n">{items.length}</span><span className="h2-pri-hint">{card.hint}</span></h2>
+      {items.length ? (
+        <ul className="hub-rows h2-rows">
+          {shown.map(({ k, t, r, x }) => {
+            if (x) return <CollectRow key={k} x={x} c={c} />;
+            if (r) {
+              const preview = previewText(r.preview);
+              return (
+                <Row key={k} cat={r.client_id ? c.catFor(r.client_id) : 'lead'} main={<><span className="hub-verb">לענות</span><b>{c.clientName(r.client_id) || fmtPhone(r.contact_name)}</b></>} sub={cut(clean(preview), 60)}
+                  meta={ago(r.last_message_at, c.now)} metaTone={(c.now - new Date(r.last_message_at).getTime()) > 86400000 ? 'late' : undefined}
+                  action={<><WaButton phone={r.phone} label="לענות" /><ReplyActions r={r} c={c} /></>}
+                  details={[['הודעה אחרונה', preview]]} />
+              );
+            }
+            return (
+              <TaskRow key={k} t={t} c={c} cat={c.catFor(t.client_id, t.title)} {...cardMeta(t, c.today)}
+                details={[['אחראי', t.owner], ['ממתין ל', t.waiting_on], ['סטטוס', t.status_note]]} />
+            );
+          })}
+        </ul>
+      ) : <p className="hub-empty">{card.empty}</p>}
+      {items.length > card.show && (
+        <button type="button" className="h2-more" aria-expanded={more} onClick={() => setMore((m) => !m)}>
+          {more ? 'הצג פחות' : `+${items.length - card.show} עוד`}
+        </button>
+      )}
+    </section>
+  );
 }
 const fmtWhen = (e, today) => {
   const day = isoDay(new Date(e.starts_at));
@@ -869,7 +928,6 @@ export function TodayView({ newLeads = 0, onGo }) {
   const c = useComputed();
   const [params, setParams] = useSearchParams();
   const [openId, setOpenId] = useState(null);
-  const [more, setMore] = useState(false);
   const q = TILE_KEYS.includes(params.get('q')) ? params.get('q') : null;
   useRowKeys();
 
@@ -925,12 +983,8 @@ export function TodayView({ newLeads = 0, onGo }) {
     );
   }
 
-  const items = todayItems(c);
-  const closed = !c.one && !items.length;
-  const shown = more ? items : items.slice(0, 4);
+  const closed = !c.one && !c.buckets[1].length && !c.buckets[2].length;
   const current = clientsAll.find((x) => x.id === openId) || null;
-  const moneySum = c.collect.reduce((s, x) => s + (Number(x.amount) || 0), 0);
-  const toApprove = c.approvals.length + c.proposed.length;
   const weekCal = c.calls.length + c.upcoming.length;
   const ne = c.nextEvent;
 
@@ -943,50 +997,22 @@ export function TodayView({ newLeads = 0, onGo }) {
         <Progress c={c} />
       </div>
       <ContentStrip onGo={() => onGo?.('social')} />
-      <ul className="hub-tiles h2-tiles" aria-label="הכי דחוף">
-        {tiles.filter((t) => t.size === 'big').map((t) => <Tile key={t.key} t={t} i={tiles.indexOf(t)} onOpen={openQ} />)}
-      </ul>
+      {ne && (
+        <p className="h2-nextcal">
+          <span className="hub-time">{fmtWhen(ne, c.today)}</span>
+          <span className="t">הבא ביומן: {clean(ne.title)}</span>
+          {ne.prep_pdf && <PrepButton path={ne.prep_pdf} />}
+        </p>
+      )}
+      <div className="h2-pri">
+        {PRIORITY_CARDS.map((card) => <PriorityCard key={card.p} card={card} c={c} />)}
+      </div>
       <div className="h2-grid">
         <div className="h2-main">
-        <section className="h2-todo" aria-labelledby="s-today">
-          <h2 id="s-today">{items.length ? <>עוד היום <span className="n">{items.length}</span></> : 'עוד היום'}</h2>
-          {ne && (
-            <p className="h2-nextcal">
-              <span className="hub-time">{fmtWhen(ne, c.today)}</span>
-              <span className="t">הבא ביומן: {clean(ne.title)}</span>
-              {ne.prep_pdf && <PrepButton path={ne.prep_pdf} />}
-            </p>
-          )}
-          {items.length ? (
-            <ul className="hub-rows h2-rows">
-              {shown.map(({ k, t, r }) => {
-                if (r) {
-                  const preview = previewText(r.preview);
-                  return (
-                    <Row key={k} cat={r.client_id ? c.catFor(r.client_id) : 'lead'} main={<><span className="hub-verb">לענות</span><b>{c.clientName(r.client_id) || fmtPhone(r.contact_name)}</b></>} sub={cut(clean(preview), 60)}
-                      meta={ago(r.last_message_at, c.now)} metaTone={(c.now - new Date(r.last_message_at).getTime()) > 86400000 ? 'late' : undefined}
-                      action={<><WaButton phone={r.phone} label="לענות" /><ReplyActions r={r} c={c} /></>}
-                      details={[['הודעה אחרונה', preview]]} />
-                  );
-                }
-                return (
-                  <TaskRow key={k} t={t} c={c} cat={c.catFor(t.client_id, t.title)} {...deadlineMeta(t, c.today)}
-                    details={[['אחראי', t.owner], ['ממתין ל', t.waiting_on], ['סטטוס', t.status_note]]} />
-                );
-              })}
-            </ul>
-          ) : <p className="hub-empty">{closed ? 'אין עוד משימות להיום' : 'זה הדבר היחיד שנשאר להיום'}</p>}
-          {items.length > 4 && (
-            <button type="button" className="h2-more" aria-expanded={more} onClick={() => setMore((m) => !m)}>
-              {more ? 'הצג רק 4' : `+${items.length - 4} עוד להיום`}
-            </button>
-          )}
-        </section>
-
         <div className="h2-folds">
-          {toApprove > 0 && (
-            <Fold title="מחכה לאישור שלך" n={toApprove}>
-              <Queue q="steps" c={c} />
+          {c.proposed.length > 0 && (
+            <Fold title="שלבים שהסוכנות הציעה" n={c.proposed.length}>
+              <Group>{c.proposed.map((t) => <TaskRow key={t.id} t={t} c={c} {...deadlineMeta(t, c.today)} details={[['אחראי', t.owner], ['סטטוס', t.status_note]]} />)}</Group>
             </Fold>
           )}
           <Fold title="מחכה לאחרים" n={c.waiting.length + c.agents.length} cat="wait">
@@ -1005,13 +1031,10 @@ export function TodayView({ newLeads = 0, onGo }) {
           <Fold title="שותקים בלי צעד עם תאריך" n={c.silent.length + c.reachMore.length} cat="lead">
             <SilentList c={c} onCard={setOpenId} />
           </Fold>
-          <Fold title="כסף פתוח" n={c.collect.length} cat="money" extra={moneySum ? money(moneySum) : null}>
-            <Queue q="money" c={c} />
-          </Fold>
           {/* everything that was on the old home screen: the cards (each opens its queue), the goal and the week's numbers */}
-          <Fold title="כל התורים והמספרים" n={tiles.filter((t) => t.n && t.size !== 'big').length}>
+          <Fold title="כל התורים והמספרים" n={tiles.filter((t) => t.n).length}>
             <ul className="hub-tiles hub-tiles-small" aria-label="עוד">
-              {tiles.filter((t) => t.size !== 'big').map((t) => <Tile key={t.key} t={t} i={tiles.indexOf(t)} onOpen={openQ} />)}
+              {tiles.map((t) => <Tile key={t.key} t={t} i={tiles.indexOf(t)} onOpen={openQ} />)}
             </ul>
             <div className="hub-stats">
               {c.goal?.target ? <GoalStrip goal={c.goal} /> : null}
