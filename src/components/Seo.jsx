@@ -26,6 +26,7 @@ const ROUTES = {
   '/privacy':     { canonical: '/privacy',     title: 'מדיניות פרטיות | Shift Up', description: 'מדיניות הפרטיות של Shift Up בהתאם לחוק הגנת הפרטיות ותיקון 13.' },
   '/login':       { noindex: true },
   '/admin':       { noindex: true },
+  '/admin/doc':   { noindex: true },
   '/thank-you':   { noindex: true, title: 'קיבלתי! | Shift Up' },
   '/mail':        { canonical: '/mail', title: 'רשימת המייל של Shift Up', description: 'הסטטוס נעלם אחרי 24 שעות, במייל הוא נשאר אצלך. מתנה בהרשמה: הסטטוס שהביא הכי הרבה פניות, בעמוד אחד.' },
 };

@@ -19,6 +19,7 @@ const IgPage            = lazy(() => import('./pages/IgPage.jsx'))
 const FreePage          = lazy(() => import('./pages/FreePage.jsx'))
 const DiagnosticPage    = lazy(() => import('./pages/DiagnosticPage.jsx'))
 const AdminPage         = lazy(() => import('./pages/AdminPage.jsx'))
+const DocPage           = lazy(() => import('./pages/admin/DocPage.jsx'))
 const TestimonialsPage  = lazy(() => import('./pages/TestimonialsPage.jsx'))
 const ThankYouPage      = lazy(() => import('./pages/ThankYouPage.jsx'))
 const AccessibilityPage = lazy(() => import('./pages/AccessibilityPage.jsx'))
@@ -41,6 +42,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <Route path="/freebies" element={<FreePage />} />
           <Route path="/audit"    element={<DiagnosticPage />} />
           <Route path="/admin"         element={<RequireAuth><AdminPage /></RequireAuth>} />
+          <Route path="/admin/doc"     element={<RequireAuth><DocPage /></RequireAuth>} />
           <Route path="/testimonials" element={<TestimonialsPage />} />
           <Route path="/thank-you"    element={<ThankYouPage />} />
           <Route path="/accessibility" element={<AccessibilityPage />} />

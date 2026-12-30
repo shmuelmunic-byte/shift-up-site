@@ -429,10 +429,17 @@ function Row({ main, sub, meta, metaTone, action, details, kb, lead, pending, be
 
 const hasTime = (e) => /\d{1,2}:\d{2}/.test(e.when_text || '');
 
-/* call-prep PDF: private storage, opened through a 5-minute signed link.
-   The tab opens on the tap itself (popup blockers), then gets the link. */
+/* internal HTML documents open in their own page (/admin/doc), PDFs and videos through a signed link */
+const docUrl = (bucket, key) => `/admin/doc?b=${bucket}&k=${encodeURIComponent(key)}`;
+
+/* call-prep documents: private storage. Several documents for one meeting arrive as "a.html,b.pdf", a button each.
+   A PDF tab opens on the tap itself (popup blockers), then gets a 5-minute signed link. */
 function PrepButton({ path }) {
+  return path.split(',').map((p, i) => <PrepDoc key={p} path={p} label={i ? `מסמך ${i + 1}` : 'הכנה'} />);
+}
+function PrepDoc({ path, label }) {
   const [busy, setBusy] = useState(false);
+  if (path.endsWith('.html')) return <a className="hub-act" href={docUrl('hub-prep', path)} target="_blank" rel="noopener">{label}</a>;
   const open = async () => {
     const w = window.open('', '_blank');
     setBusy(true);
@@ -441,7 +448,7 @@ function PrepButton({ path }) {
     if (error || !data?.signedUrl) { w?.close(); alert('לא הצלחתי לפתוח את ההכנה. נסה שוב בעוד רגע'); return; }
     if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
   };
-  return <button type="button" className="hub-act" onClick={open} disabled={busy}>{busy ? 'פותח…' : 'הכנה'}</button>;
+  return <button type="button" className="hub-act" onClick={open} disabled={busy}>{busy ? 'פותח…' : label}</button>;
 }
 
 const Clock = ({ text = 'ממתין לסנכרון' }) => <span className="hub-pending" title="נשמר. ייכתב לקבצים במרכז כשהמחשב יסנכרן">⏳ {text}</span>;
@@ -1716,7 +1723,8 @@ function useOpenFile(f, clientId) {
     }
     if (!data?.signedUrl) { w?.close(); setState('err'); alert('המחשב לא ענה. בדוק שסוכן הסנכרון דולק ונסה שוב'); return; }
     setState(null);
-    if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
+    const url = ext === '.html' ? docUrl('hub-files', obj) : data.signedUrl;
+    if (w) w.location.href = url; else window.location.href = url;
   };
   return { state, open, ext };
 }
@@ -1979,8 +1987,8 @@ function ClientDrawer({ cl, c, onClose }) {
             <h3 id="p-files" className="crm-p-h">קבצים <span className="n">{files.length}</span></h3>
             {files.length ? <>
               <ul className="hub-rows">{files.map((f) => <FileRow key={f.k} f={f} clientId={cl.id} />)}</ul>
-              <p className="hub-readonly">הגרסה האחרונה של כל מסמך מהתיקייה (PDF וסרטונים). קובץ עולה לענן רק כשלוחצים "פתח", ונמחק משם אחרי יום.</p>
-            </> : <p className="hub-empty">אין עדיין קבצי PDF או סרטונים בתיקייה של הלקוח</p>}
+              <p className="hub-readonly">הגרסה האחרונה של כל מסמך מהתיקייה (מסמכים וסרטונים). קובץ עולה לענן רק כשלוחצים "פתח", ונמחק משם אחרי יום.</p>
+            </> : <p className="hub-empty">אין עדיין מסמכים או סרטונים בתיקייה של הלקוח</p>}
           </section>
 
           <section data-p="info" aria-labelledby="p-info">
