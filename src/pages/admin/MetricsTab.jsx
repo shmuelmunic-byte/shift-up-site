@@ -61,7 +61,7 @@ export default function MetricsTab() {
         </p>
         <div className="mt-goal-track"><div className="mt-goal-fill" style={{ width: `${Math.min(100, g.pct || 0)}%` }} /></div>
         <p className="mt-goal-gap">
-          חסרים <b>{nis(g.gap)}</b> = <b>{g.clients_needed}</b> לקוחות בעסקה ממוצעת של {nis(g.avg_deal)}
+          חסרים <b>{nis(g.gap)}</b> = <b>{g.clients_needed}</b> לקוחות בניהול של {nis(g.avg_deal)} בחודש
           {g.leads_needed != null && <> ≈ <b>{g.leads_needed}</b> לידים בקצב ההמרה הנוכחי</>}.
           {g.interim && g.interim_days_left != null && <> יעד ביניים {nis(g.interim)} בעוד {g.interim_days_left} ימים.</>}
         </p>
