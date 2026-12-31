@@ -76,6 +76,16 @@ export default function MetricsTab() {
             ))}
           </div>
         </div>
+        <div className="mt-scroll mt-funnel">
+          <table className="mt-table">
+            <thead><tr><th>שלב</th><th>כמות</th><th>מעבר מהשלב הקודם</th></tr></thead>
+            <tbody>
+              {[['לידים', f.leads, null], ['שיחות', f.calls, f.lead_to_call], ['הצעות', f.proposals, f.call_to_prop], ['סגירות', f.won, f.prop_to_won]].map(([l, n, p]) => (
+                <tr key={l}><td>{l}</td><td><b>{n}</b></td><td>{p == null ? '' : `${p}%`}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <Bar label="לידים" value={f.leads} max={f.leads} />
         <Bar label="שיחות" value={f.calls} max={f.leads} sub={`${f.lead_to_call}%`} strong={leak?.[0] === 'ליד → שיחה'} />
         <Bar label="הצעות" value={f.proposals} max={f.leads} sub={`${f.call_to_prop}%`} strong={leak?.[0] === 'שיחה → הצעה'} />
