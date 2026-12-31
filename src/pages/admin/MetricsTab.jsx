@@ -24,6 +24,38 @@ function Bar({ value, max, label, sub, strong, below }) {
   );
 }
 
+const dayMonth = (iso) => { const [, m, d] = iso.split('-'); return `${Number(d)}.${Number(m)}`; };
+
+// תוכנית 50K (31.12): השבוע האחרון שנרשם + המדרגה הקרובה, מתוך תוכנית_50K.md. null = עוד לא נענה, לא אפס
+function PlanCard({ p }) {
+  const w = p.week;
+  const about = (s) => `${s.approx ? 'כ-' : ''}${nis(s.amount)}`;
+  const wait = <span className="mt-plan-wait">מחכה לתשובה שלך</span>;
+  return (
+    <section className="mt-card mt-goal">
+      <h3 className="mt-h">תוכנית 50K</h3>
+      <dl className="mt-plan">
+        <div>
+          <dt>שיחות יזומות</dt>
+          <dd>{w?.calls == null ? wait : <>{w.calls} <span className="mt-goal-of">מתוך {p.calls_target}</span></>}</dd>
+        </div>
+        <div>
+          <dt>כסף שנכנס</dt>
+          <dd>{w?.cash == null ? wait : nis(w.cash)}</dd>
+        </div>
+        <div>
+          <dt>המדרגה הקרובה</dt>
+          <dd>{about(p.next)} <span className="mt-goal-of">עד {dayMonth(p.next.date)}</span></dd>
+        </div>
+      </dl>
+      <p className="mt-goal-gap">
+        {w && <>השיחות והכסף הם של השבוע שנגמר ב-{dayMonth(w.end)}. </>}
+        המדרגה היא מחזור בחודש, כולל עבודות חד-פעמיות. היעד הסופי הוא {about(p.target)} עד {dayMonth(p.target.date)}.{p.target.date.slice(0, 4)}.
+      </p>
+    </section>
+  );
+}
+
 export default function MetricsTab() {
   const [m, setM] = useState(null);
   const [at, setAt] = useState(null);
@@ -66,6 +98,8 @@ export default function MetricsTab() {
           {g.interim && g.interim_days_left != null && <> יעד ביניים {nis(g.interim)} בעוד {g.interim_days_left} ימים.</>}
         </p>
       </section>
+
+      {m.plan && <PlanCard p={m.plan} />}
 
       <section className="mt-card">
         <div className="mt-head">

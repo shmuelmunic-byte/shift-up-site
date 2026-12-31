@@ -1724,6 +1724,17 @@ button.hub-check:hover::after { opacity: 0.5; }
 .mt-goal-gap { margin: 0; line-height: 1.7; color: var(--text-secondary); }
 .mt-goal-gap b { color: var(--text-primary); font-weight: 600; }
 
+/* plan 50K: three numbers in a row, stacked on mobile */
+.mt-plan { margin: 0 0 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 20px; }
+.mt-plan dt { font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 2px; }
+.mt-plan dd { margin: 0; font-family: var(--font-num); font-size: 1.45rem; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.mt-plan-wait { font-size: 0.95rem; font-weight: 500; color: var(--text-muted); }
+@media (max-width: 560px) {
+  .mt-plan { grid-template-columns: 1fr; gap: 8px; }
+  .mt-plan > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .mt-plan dd { font-size: 1.2rem; text-align: end; }
+}
+
 /* bars: leads blue, the leak red */
 .mt-bar { --c: var(--cat-lead); margin: 8px 0; }
 .mt-bar-row { display: grid; grid-template-columns: 64px 1fr 84px; align-items: center; gap: 10px; }
