@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { TodayView, ClientsView, SyncBar, HebrewDates, HubProvider, HubSearch } from './admin/HubViews';
 import GroupsTab from './admin/GroupsTab';
 import MetricsTab from './admin/MetricsTab';
+import CalendarTab from './admin/CalendarTab';
 import SocialPlanTab from './admin/SocialPlanTab';
 import ContentNow, { useContent, contentCounts } from './admin/ContentNow';
 import ActivitiesTab from './admin/ActivitiesTab';
@@ -1254,6 +1255,7 @@ const ICON_PATHS = {
   globe:  <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3" /></>,
   file:   <><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5" /></>,
   flag:   <><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></>,
+  clock:  <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></>,
   more:   <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
   out:    <><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4" /><path d="M10 16l-4-4 4-4M6 12h10" /></>,
   ext:    <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
@@ -1264,6 +1266,7 @@ function Ico({ n }) {
 
 const SECTIONS = [
   { id: 'today',   label: 'היום',          icon: 'home' },
+  { id: 'calendar', label: 'מתי פנוי',     icon: 'clock' },
   { id: 'clients', label: 'לקוחות',        icon: 'users' },
   { id: 'social',  label: 'תוכן', short: 'תוכן', icon: 'cal' },
   { id: 'metrics', label: 'מדדים',         icon: 'chart' },
@@ -1272,7 +1275,7 @@ const SECTIONS = [
   { id: 'groups',  label: 'מפרסם קבוצות שירה', icon: 'file', manage: true },
   { id: 'activities', label: 'פעילויות', icon: 'flag', manage: true },
 ];
-const BOTTOM = ['today', 'clients', 'social', 'leads'];
+const BOTTOM = ['today', 'calendar', 'clients', 'social', 'leads'];
 
 const LEADS_TABS = [
   { id: 'leads',      label: 'לידים' },
@@ -1398,6 +1401,7 @@ export default function AdminPage() {
   if (section === 'today') body = <TodayView newLeads={newLeads} onGo={(s) => go(s)} />;
   if (section === 'clients') body = <ClientsView />;
   if (section === 'metrics') body = <MetricsTab />;
+  if (section === 'calendar') body = <CalendarTab toast={showToast} />;
   if (section === 'social') body = <><ContentNow toast={showToast} /><h2 className="cn-title" style={{ margin: '4px 0 10px' }}>תוכנית חודשית</h2><SocialPlanTab toast={showToast} onDrafts={setSocialDrafts} /></>;
   if (section === 'groups') body = <GroupsTab toast={showToast} />;
   if (section === 'activities') body = <ActivitiesTab toast={showToast} />;
